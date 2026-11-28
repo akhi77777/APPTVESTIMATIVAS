@@ -3,6 +3,8 @@
   'use strict';
 
   var CFG = window.PAINEL_CONFIG;
+  var LISTA = [];
+  CFG.colunas.forEach(function (c) { c.forEach(function (id) { if (id !== 'LOGO') { CFG.loterias[id].id = id; LISTA.push(CFG.loterias[id]); } }); });
   var IN_APP = location.hostname === 'app.local';
   var CACHE_KEY = 'camatti_resultados_v1';
   var W = 1366, H = 768, PAD = 1;
@@ -12,7 +14,7 @@
   var cards = {};
   var estado = { ocupado: false, timer: null, proxima: null, ultimaOk: null, falhas: 0, carregadoEm: new Date() };
   try { var ok0 = +localStorage.getItem(CACHE_KEY + '_ok'); if (ok0) estado.ultimaOk = new Date(ok0); } catch (e) {}
-  var stage, rodape, aviso;
+  var stage, rodape, aviso, cortina, desloc = { x: 0, y: 0 };
 
   /* ---------------- utilidades ---------------- */
   function el(tag, cls, pai) {
@@ -152,32 +154,149 @@
   /* ---------------- desenho ---------------- */
   function escala() {
     var s = Math.min(window.innerWidth / W, window.innerHeight / H);
-    var x = (window.innerWidth - W * s) / 2, y = (window.innerHeight - H * s) / 2;
+    var x = (window.innerWidth - W * s) / 2 + desloc.x * s, y = (window.innerHeight - H * s) / 2 + desloc.y * s;
     var t = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
     stage.style.webkitTransform = t;
     stage.style.transform = t;
   }
 
+  /* ---------- geometria: a "máscara" desenhada sobre uma grade ---------- */
+  var CAB = 30, PAD_T = 8, PAD_B = 9, PAD_X = 10, LOGO_H = 84;
+  var ALTURA = { p: 19, rotulo: 16, dezenas: 36, trevos: 36, bilhete: 44 };
+  var BARRA = { p: 14, dezenas: 30, trevos: 30, bilhete: 36 };
+
+  function tipoBase(t) {
+    if (t === 'flex') return 'flex';
+    if (t.indexOf('rotulo:') === 0) return 'rotulo';
+    if (t === 'dezenas' || t === 'dezenas2') return 'dezenas';
+    if (t === 'trevos') return 'trevos';
+    if (t === 'grade') return 'grade';
+    if (/^bilhete\d$/.test(t)) return 'bilhete';
+    return 'p';
+  }
+  function alturaLinha(lot, t) {
+    var b = tipoBase(t);
+    if (b === 'flex') return 0;
+    if (b === 'grade') return gradeLinhas(lot) * 34 + 6;
+    return ALTURA[b];
+  }
+  function gradeLinhas(lot) { return lot.id === 'lotomania' ? 4 : 3; }
+  function alturaNatural(lot) {
+    if (lot === 'LOGO') return LOGO_H;
+    var h = CAB + PAD_T + PAD_B;
+    lot.linhas.forEach(function (t) { h += alturaLinha(lot, t); });
+    return h;
+  }
+  function clarear(hex, f) {
+    var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    r = Math.round(r + (255 - r) * f); g = Math.round(g + (255 - g) * f); b = Math.round(b + (255 - b) * f);
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+  function trevoSvg(cor) {
+    return '<svg viewBox="0 0 24 24" width="22" height="22"><g fill="' + cor + '">' +
+      '<circle cx="8" cy="8" r="5"/><circle cx="16" cy="8" r="5"/><circle cx="8" cy="16" r="5"/>' +
+      '<circle cx="16" cy="16" r="5"/></g><circle cx="12" cy="12" r="2.2" fill="rgba(0,0,0,0.15)"/></svg>';
+  }
+
+  function novaBarra(card, lot, tipo, x, y, w, h) {
+    var div = el('div', 'slot', stage);
+    div.style.left = x + 'px'; div.style.top = y + 'px';
+    div.style.width = w + 'px'; div.style.height = h + 'px';
+    div.style.borderRadius = (h >= 40 ? 10 : h >= 25 ? 8 : h / 2) + 'px';
+    div.style.color = lot.texto;
+    card.slots.push({ tipo: tipo, el: div, w: w, h: h });
+  }
+
+  function montarCard(lot, x, y, w, h) {
+    var card = { lot: lot, slots: [] };
+    var box = el('div', 'card', stage);
+    box.style.left = x + 'px'; box.style.top = y + 'px';
+    box.style.width = w + 'px'; box.style.height = h + 'px';
+    box.style.background = lot.corpo;
+    var cab = el('div', 'cab', box);
+    cab.style.background = lot.cabecalho;
+    var aba = el('div', 'aba', cab);
+    aba.style.background = clarear(lot.cabecalho, 0.28);
+    aba.innerHTML = trevoSvg(lot.tituloCor || '#ffffff');
+    var tit = el('div', 'titulo', cab);
+    tit.style.color = lot.tituloCor || '#ffffff';
+    tit.appendChild(document.createTextNode(lot.nome));
+
+    // espaço extra (se o card esticar) é dividido entre as linhas "flex"
+    var nat = alturaNatural(lot), extra = Math.max(0, h - nat);
+    var nflex = lot.linhas.filter(function (t) { return t === 'flex'; }).length;
+    var nlin = lot.linhas.length - nflex;
+    // parte da sobra vira um respiro maior entre as linhas (até +5 px cada); o resto vai para os "flex"
+    var porLinha = nflex ? Math.min(5, (extra * 0.7) / nlin) : extra / nlin;
+    var porFlex = nflex ? (extra - porLinha * nlin) / nflex : 0;
+
+    var cy = y + CAB + PAD_T, ix = x + PAD_X, iw = w - 2 * PAD_X;
+    lot.linhas.forEach(function (t) {
+      var b = tipoBase(t), lh = alturaLinha(lot, t);
+      if (b === 'flex') { cy += porFlex; return; }
+      lh += porLinha;
+      var bh = b === 'grade' ? alturaLinha(lot, t) - 6 : (BARRA[b] || 0);
+      var by = Math.round(cy + (lh - bh) / 2);
+      if (t === 'concurso|data') {
+        var meio = Math.floor((iw - 6) / 2);
+        novaBarra(card, lot, 'concurso', ix, by, meio, bh);
+        novaBarra(card, lot, 'data', ix + iw - meio, by, meio, bh);
+      } else if (b === 'rotulo') {
+        var r = el('div', 'rotulo', stage);
+        r.style.left = ix + 'px'; r.style.top = Math.round(cy) + 'px';
+        r.style.width = iw + 'px'; r.style.height = lh + 'px'; r.style.lineHeight = lh + 'px';
+        r.style.color = lot.tituloCor || '#ffffff';
+        r.appendChild(document.createTextNode(t.substr(7)));
+      } else if (b === 'bilhete') {
+        var o = el('div', 'ordinal', stage);
+        o.style.left = ix + 'px'; o.style.top = by + 'px'; o.style.height = bh + 'px'; o.style.lineHeight = bh + 'px';
+        o.appendChild(document.createTextNode((+t.slice(-1) + 1) + 'º'));
+        novaBarra(card, lot, t, ix + 46, by, iw - 46, bh);
+      } else if (t === 'status' || t === 'status2') {
+        var sw = Math.round(iw * 0.62);
+        novaBarra(card, lot, t, ix + Math.round((iw - sw) / 2), by, sw, bh);
+      } else if (b === 'trevos') {
+        novaBarra(card, lot, t, ix + Math.round((iw - 96) / 2), by, 96, bh);
+      } else if (b === 'grade') {
+        var gw = Math.min(iw, 5 * 36 + 4);
+        novaBarra(card, lot, t, ix + Math.round((iw - gw) / 2), by, gw, bh);
+      } else {
+        novaBarra(card, lot, t, ix, by, iw, bh);
+      }
+      cy += lh;
+    });
+    cards[lot.id] = card;
+  }
+
   function montar() {
     stage = el('div', 'stage', document.body);
-    var img = el('img', 'mascara', stage);
-    img.src = 'mascara.png';
-    CFG.loterias.forEach(function (lot) {
-      var card = { lot: lot, slots: [] };
-      lot.slots.forEach(function (s) {
-        var tipo = s[0], x = s[1] - PAD, y = s[2] - PAD, w = s[3] + 2 * PAD, h = s[4] + 2 * PAD;
-        var div = el('div', 'slot', stage);
-        div.style.left = x + 'px'; div.style.top = y + 'px';
-        div.style.width = w + 'px'; div.style.height = h + 'px';
-        div.style.borderRadius = (h >= 40 ? 10 : h >= 25 ? 9 : h / 2) + 'px';
-        div.style.color = lot.texto;
-        card.slots.push({ tipo: tipo, el: div, w: w, h: h });
+    var g = CFG.grade, cols = CFG.colunas;
+    var cw = (W - 2 * g.margem - (cols.length - 1) * g.espaco) / cols.length;
+    var y0 = g.topo, y1 = H - g.base;
+    cols.forEach(function (col, ci) {
+      var x = Math.round(g.margem + ci * (cw + g.espaco)), w = Math.round(cw);
+      var itens = col.map(function (id) {
+        if (id === 'LOGO') return 'LOGO';
+        var l = CFG.loterias[id]; l.id = id; return l;
       });
-      cards[lot.id] = card;
+      var y = y0;
+      itens.forEach(function (lot, i) {
+        var ultimo = i === itens.length - 1;
+        var h = ultimo ? (y1 - y) : alturaNatural(lot);
+        if (lot === 'LOGO') {
+          var lg = el('div', 'logo', stage);
+          lg.style.left = x + 'px'; lg.style.top = y + 'px'; lg.style.width = w + 'px'; lg.style.height = h + 'px';
+        } else {
+          montarCard(lot, x, y, w, h);
+        }
+        y += h + g.espaco;
+      });
     });
     rodape = el('div', 'rodape', stage);
+    rodape.style.top = (H - g.base + 4) + 'px';
     if (!CFG.mostrarRodape) rodape.style.display = 'none';
     aviso = el('div', 'aviso', document.body);
+    cortina = el('div', 'cortina', document.body);
   }
 
   function texto(div, t, h, cls) {
@@ -284,7 +403,7 @@
     });
   }
 
-  function desenharTudo() { CFG.loterias.forEach(function (l) { desenhar(l.id); }); atualizarRodape(); }
+  function desenharTudo() { LISTA.forEach(function (l) { desenhar(l.id); }); atualizarRodape(); }
 
   function atualizarRodape() {
     if (!rodape) return;
@@ -294,7 +413,7 @@
         estado.ultimaOk.getDate() + '/' + (estado.ultimaOk.getMonth() + 1) + ' ') + hhmm(estado.ultimaOk);
     }
     else t = 'Buscando resultados...';
-    if (estado.falhas > 0) t += '  •  ' + (estado.falhas >= CFG.loterias.length ? 'SEM INTERNET' : estado.falhas + ' sem resposta') + ', exibindo últimos salvos';
+    if (estado.falhas > 0) t += '  •  ' + (estado.falhas >= LISTA.length ? 'SEM INTERNET' : estado.falhas + ' sem resposta') + ', exibindo últimos salvos';
     if (estado.proxima) t += '  •  próxima busca ' + hhmm(estado.proxima);
     rodape.innerHTML = '';
     rodape.appendChild(document.createTextNode(t));
@@ -325,7 +444,7 @@
   function atualizarTudo() {
     if (estado.ocupado) return;
     estado.ocupado = true;
-    var falhas = 0, i = 0, lots = CFG.loterias;
+    var falhas = 0, i = 0, lots = LISTA;
     function proxima() {
       if (i >= lots.length) {
         estado.ocupado = false;
@@ -359,7 +478,28 @@
     if (agora.toDateString() !== estado.carregadoEm.toDateString() && m >= alvo) location.reload();
   }
 
+  /* ---------------- proteção da tela ---------------- */
+  var PASSOS = [[0, 0], [1, 1], [2, 0], [1, -1], [0, -2], [-1, -1], [-2, 0], [-1, 1], [0, 2]];
+  var passo = 0;
+  function deslocar() {
+    var p = CFG.protecaoTela || {}, m = p.deslocamentoPx || 0;
+    if (!m) return;
+    passo = (passo + 1) % PASSOS.length;
+    desloc.x = PASSOS[passo][0] * m / 2; desloc.y = PASSOS[passo][1] * m / 2;
+    escala();
+  }
+  function verificarCortina() {
+    var hor = CFG.protecaoTela && CFG.protecaoTela.telaPretaHorario;
+    var ligar = false;
+    if (hor && hor.de && hor.ate) {
+      var d = new Date(), m = d.getHours() * 60 + d.getMinutes(), a = minutosDe(hor.de), b = minutosDe(hor.ate);
+      ligar = a <= b ? (m >= a && m < b) : (m >= a || m < b);
+    }
+    cortina.style.display = ligar ? 'block' : 'none';
+  }
+
   window.forceRefresh = function () {
+    cortina.style.display = 'none';
     mostrarAviso('Atualizando resultados...');
     clearTimeout(estado.timer);
     atualizarTudo();
@@ -376,5 +516,9 @@
   escala();
   desenharTudo();
   atualizarTudo();
-  setInterval(function () { atualizarRodape(); verificarRecarga(); }, 60000);
+  verificarCortina();
+  setInterval(function () { atualizarRodape(); verificarRecarga(); verificarCortina(); }, 60000);
+  setInterval(deslocar, ((CFG.protecaoTela && CFG.protecaoTela.intervaloMin) || 4) * 60000);
+  // avisa o app Android que o painel abriu sem erro (usado na atualização automática)
+  try { if (window.AppTV && window.AppTV.painelOk) window.AppTV.painelOk(); } catch (e) {}
 })();

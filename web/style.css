@@ -1,6 +1,8 @@
 html, body {
   margin: 0; padding: 0; width: 100%; height: 100%;
-  overflow: hidden; background: #0243a1; cursor: none;
+  overflow: hidden; cursor: none;
+  background: #0243a1;
+  background: radial-gradient(ellipse at 50% 45%, #0a8fe8 0%, #0466cc 45%, #0243a1 100%);
 }
 .stage {
   position: absolute; left: 0; top: 0; width: 1366px; height: 768px;
@@ -8,7 +10,36 @@ html, body {
   font-family: 'Roboto Condensed', 'sans-serif-condensed', Roboto, 'Arial Narrow', Arial, sans-serif;
   font-stretch: condensed;
 }
-.mascara { position: absolute; left: 0; top: 0; width: 1366px; height: 768px; }
+
+/* cards (a "máscara") */
+.card {
+  position: absolute; overflow: hidden; border-radius: 6px;
+  box-shadow: 0 2px 6px rgba(0, 20, 60, 0.35);
+}
+.cab { position: absolute; left: 0; top: 0; right: 0; height: 30px; overflow: hidden; }
+.aba {
+  position: absolute; left: -10px; top: 0; width: 52px; height: 30px;
+  -webkit-transform: skewX(-22deg); transform: skewX(-22deg);
+}
+.aba svg {
+  position: absolute; left: 17px; top: 4px;
+  -webkit-transform: skewX(22deg); transform: skewX(22deg);
+}
+.titulo {
+  position: absolute; left: 52px; top: 0; height: 30px; line-height: 30px;
+  font-size: 19px; font-weight: 800; letter-spacing: 0.3px; white-space: nowrap;
+  font-family: 'Roboto', 'sans-serif', Arial, sans-serif; font-stretch: normal;
+}
+.rotulo {
+  position: absolute; text-align: center; font-size: 11px; font-weight: 800; letter-spacing: 1px;
+  text-shadow: 0 1px 1px rgba(0,0,0,0.25);
+}
+.ordinal {
+  position: absolute; width: 42px; text-align: center; color: #fff;
+  font-size: 24px; font-weight: 800; text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+.logo { position: absolute; } /* imagem em logo.css */
+.cortina { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #000; display: none; z-index: 10; }
 
 .slot {
   position: absolute; background: #fff; overflow: hidden; white-space: nowrap;
@@ -59,8 +90,8 @@ html, body {
 
 /* rodapé e aviso */
 .rodape {
-  position: absolute; left: 566px; top: 754px; width: 252px; height: 12px;
-  color: rgba(255,255,255,0.85); font-size: 8px; text-align: center; white-space: nowrap; overflow: hidden;
+  position: absolute; left: 0; width: 1366px; height: 14px;
+  color: rgba(255,255,255,0.8); font-size: 9px; text-align: center; white-space: nowrap; overflow: hidden;
   font-family: 'Roboto Condensed', 'sans-serif-condensed', Arial, sans-serif;
 }
 .aviso {

@@ -5,6 +5,8 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.webkit.JavascriptInterface;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -19,6 +21,8 @@ import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -40,15 +44,70 @@ public class MainActivity extends Activity {
     private static final String USER_AGENT =
             "Mozilla/5.0 (Linux; Android 10; TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 
+    private static final long VERIFICAR_A_CADA_MS = 60L * 60L * 1000L; // 1 hora
+
     private WebView web;
     private long ultimoVoltar = 0;
+    private final Handler handler = new Handler();
+    private AtualizadorPainel atualizador;
+    private volatile File pastaWeb;          // versão baixada em uso (null = a do APK)
+    private volatile boolean painelOk = false;
+    private String versaoCarregada;
+
+    private final AtualizadorPainel.Ouvinte ouvinte = new AtualizadorPainel.Ouvinte() {
+        public void novaVersao(final File pasta, String versao) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    pastaWeb = pasta;
+                    carregar();
+                    Toast.makeText(MainActivity.this, "Painel atualizado", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+    };
+
+    private final Runnable verificacaoPeriodica = new Runnable() {
+        public void run() {
+            atualizador.verificar(ouvinte);
+            handler.postDelayed(this, VERIFICAR_A_CADA_MS);
+        }
+    };
+
+    /** Se a versão baixada não abrir direito em 60 s, volta para a anterior. */
+    private final Runnable vigia = new Runnable() {
+        public void run() {
+            if (!painelOk && versaoCarregada != null && versaoCarregada.equals(atualizador.versaoAtiva())) {
+                atualizador.marcarRuim(versaoCarregada);
+                pastaWeb = atualizador.pastaAtiva();
+                carregar();
+            }
+        }
+    };
+
+    /** Chamado pelo painel (JavaScript) quando abriu sem erro. */
+    private class Ponte {
+        @JavascriptInterface
+        public void painelOk() { painelOk = true; }
+    }
+
+    private void carregar() {
+        if (web == null) return;
+        painelOk = false;
+        handler.removeCallbacks(vigia);
+        versaoCarregada = pastaWeb != null ? atualizador.versaoAtiva() : null;
+        web.loadUrl(INICIO);
+        if (versaoCarregada != null) handler.postDelayed(vigia, 60000);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                 | WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        atualizador = new AtualizadorPainel(this, BuildConfig.REPO);
+        pastaWeb = atualizador.pastaAtiva();
         criarWebView();
+        handler.postDelayed(verificacaoPeriodica, 20000); // 1ª verificação 20 s depois de abrir
     }
 
     private void criarWebView() {
@@ -83,9 +142,10 @@ public class MainActivity extends Activity {
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
         web.setWebViewClient(new Cliente());
+        web.addJavascriptInterface(new Ponte(), "AppTV");
         setContentView(web);
         web.requestFocus();
-        web.loadUrl(INICIO);
+        carregar();
     }
 
     /* ------------------------------------------------------------------ */
@@ -128,6 +188,11 @@ public class MainActivity extends Activity {
         Map<String, String> cab = new HashMap<String, String>();
         cab.put("Cache-Control", "no-cache");
         try {
+            File pasta = pastaWeb;
+            if (pasta != null && nome.indexOf("..") < 0) {
+                File f = new File(pasta, nome);
+                if (f.isFile()) return new WebResourceResponse(tipo(nome), "UTF-8", 200, "OK", cab, new FileInputStream(f));
+            }
             InputStream in = getAssets().open(nome);
             return new WebResourceResponse(tipo(nome), "UTF-8", 200, "OK", cab, in);
         } catch (Exception e) {
@@ -219,8 +284,9 @@ public class MainActivity extends Activity {
             return true;
         }
         if (web != null && (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_PROG_RED)) {
-            web.loadUrl(INICIO);
-            Toast.makeText(this, "Recarregando painel...", Toast.LENGTH_SHORT).show();
+            atualizador.verificar(ouvinte);
+            carregar();
+            Toast.makeText(this, "Recarregando e procurando atualização...", Toast.LENGTH_SHORT).show();
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_BACK) {
@@ -272,6 +338,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
         if (web != null) web.destroy();
         super.onDestroy();
     }

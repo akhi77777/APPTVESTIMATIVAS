@@ -4,6 +4,8 @@ plugins {
 
 // Número da versão = número da execução no GitHub Actions (sobe sozinho a cada build)
 def numeroBuild = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+// Repositório de onde a TV baixa as atualizações do painel (preenchido sozinho pelo GitHub)
+def repositorio = System.getenv("GITHUB_REPOSITORY") ?: "akhi77777/APPTVRESULTADOS"
 
 android {
     namespace 'br.com.camatti.loterias'
@@ -15,6 +17,11 @@ android {
         targetSdk 34
         versionCode numeroBuild
         versionName "1.0.${numeroBuild}"
+        buildConfigField "String", "REPO", "\"${repositorio}\""
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     // A pasta /web (painel) vira os "assets" do app
