@@ -1,0 +1,53 @@
+name: Gerar APK para TV
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Compilar o app
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Renomear APK
+        run: cp app/build/outputs/apk/release/app-release.apk camatti-loterias.apk
+
+      - name: Guardar APK (aba Actions)
+        uses: actions/upload-artifact@v4
+        with:
+          name: camatti-loterias-apk
+          path: camatti-loterias.apk
+
+      - name: Publicar na página de Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Camatti Loterias v1.0.${{ github.run_number }}
+          body: |
+            Link fixo para baixar sempre a versão mais nova (use no app Downloader da TV):
+            https://github.com/${{ github.repository }}/releases/latest/download/camatti-loterias.apk
+          files: camatti-loterias.apk
+          make_latest: true
