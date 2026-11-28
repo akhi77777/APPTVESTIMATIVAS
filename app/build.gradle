@@ -1,0 +1,54 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Número da versão = número da execução no GitHub Actions (sobe sozinho a cada build)
+def numeroBuild = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+
+android {
+    namespace 'br.com.camatti.loterias'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'br.com.camatti.loterias'
+        minSdk 21
+        targetSdk 34
+        versionCode numeroBuild
+        versionName "1.0.${numeroBuild}"
+    }
+
+    // A pasta /web (painel) vira os "assets" do app
+    sourceSets {
+        main { assets.srcDirs = ['../web'] }
+    }
+
+    signingConfigs {
+        release {
+            storeFile file('camatti.keystore')
+            storePassword 'camatti2026'
+            keyAlias 'camatti'
+            keyPassword 'camatti2026'
+            storeType 'pkcs12'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
