@@ -37,7 +37,15 @@ window.PAINEL_CONFIG = {
   // Frequência de atualização dos resultados (minutos)
   intervaloNormalMin: 15,
   intervaloPicoMin: 3,
-  pico: { inicio: '19:00', fim: '23:59' },
+  // Horários em que os resultados costumam sair (busca a cada 3 min).
+  // Desde 19/07/2026 a Caixa não sorteia mais aos sábados: os sorteios de
+  // fim de semana são no DOMINGO às 11h; de segunda a sexta, a partir das 20h/21h.
+  // dias: 0 = domingo, 1 = segunda ... 6 = sábado (vazio = todos os dias)
+  pico: [
+    { dias: [1, 2, 3, 4, 5], inicio: '19:45', fim: '23:59' },
+    { dias: [0], inicio: '10:45', fim: '13:30' },
+    { dias: [0, 6], inicio: '19:45', fim: '23:59' }  // sorteios especiais/antecipados
+  ],
 
   // Recarrega o painel uma vez por dia (limpa a memória da TV)
   recarregarDiariamenteAs: '05:00',

@@ -429,8 +429,15 @@
 
   /* ---------------- ciclo de atualização ---------------- */
   function emPico() {
-    var d = new Date(), m = d.getHours() * 60 + d.getMinutes();
-    return m >= minutosDe(CFG.pico.inicio) && m <= minutosDe(CFG.pico.fim);
+    var d = new Date(), m = d.getHours() * 60 + d.getMinutes(), dia = d.getDay();
+    var lista = CFG.pico && CFG.pico.length !== undefined ? CFG.pico : [CFG.pico];
+    for (var i = 0; i < lista.length; i++) {
+      var p = lista[i];
+      if (!p) continue;
+      if (p.dias && p.dias.length && p.dias.indexOf(dia) < 0) continue;
+      if (m >= minutosDe(p.inicio) && m <= minutosDe(p.fim)) return true;
+    }
+    return false;
   }
 
   function agendar() {
