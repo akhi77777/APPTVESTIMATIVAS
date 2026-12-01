@@ -1,0 +1,244 @@
+/*
+ * Configurações na própria TV, com o controle remoto.
+ *  - Segure OK por 2 segundos (ou aperte MENU) para abrir.
+ *  - ▲▼ escolhe a linha, ◀▶ muda a opção, OK digita / confirma, VOLTAR fecha.
+ * O que a lotérica escolher fica guardado na TV.
+ */
+(function () {
+  'use strict';
+
+  var CFG = window.PAINEL_CONFIG;
+  var app = window.AppTV || null;
+  var KEY = 'painel_cliente_v1';
+
+  // avisa o Android que a página abriu sem erro (usado na atualização automática)
+  try { if (app && app.painelOk) app.painelOk(); } catch (e) {}
+
+  function ler() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+  function gravar(c) { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {} }
+  function copia(o) { return JSON.parse(JSON.stringify(o || {})); }
+  function mesclar(a, b) { var r = copia(a); for (var k in b) if (b.hasOwnProperty(k)) r[k] = b[k]; return r; }
+  function el(tag, cls, pai, texto) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (texto !== undefined) e.appendChild(document.createTextNode(texto));
+    if (pai) pai.appendChild(e);
+    return e;
+  }
+
+  var salvo = ler();
+  var cliente = mesclar(CFG.cliente || {}, salvo || {});
+  window.iniciarPainel(cliente);
+
+  /* ---------------- aviso de atualização do app ---------------- */
+  var barra = el('div', 'atualiz', document.body), estadoAviso = '', tAviso;
+  window.avisoAtualizacao = function (o) {
+    if (!o) return;
+    estadoAviso = o.estado || '';
+    barra.innerHTML = '';
+    barra.appendChild(document.createTextNode(o.texto || ''));
+    barra.className = 'atualiz' + (estadoAviso === 'confirmar' ? ' confirmar' : '');
+    barra.style.display = 'block';
+    clearTimeout(tAviso);
+    if (estadoAviso === 'ok' || estadoAviso === 'erro') tAviso = setTimeout(function () { barra.style.display = 'none'; estadoAviso = ''; }, 15000);
+  };
+  try { var av = app && app.avisoApk && app.avisoApk(); if (av) window.avisoAtualizacao(JSON.parse(av)); } catch (e) {}
+
+  /* ---------------- tela de configurações ---------------- */
+  var HORARIOS = [null, { de: '19:00', ate: '07:00' }, { de: '20:00', ate: '07:00' }, { de: '21:00', ate: '07:00' },
+                  { de: '22:00', ate: '06:00' }, { de: '23:00', ate: '06:00' }];
+  function textoHorario(h) { return h ? 'Das ' + +h.de.slice(0, 2) + 'h às ' + +h.ate.slice(0, 2) + 'h' : 'Desligada'; }
+  var FONTES = CFG.fontesDisponiveis || ['Roboto Condensed', 'Roboto'];
+
+  var aberto = false, fundo = null, itens = [], foco = 0, rascunho = null;
+
+  function campos() {
+    var partes = String(rascunho.nome || '').split('|');
+    return [
+      { tipo: 'texto', id: 'nome1', rotulo: 'Nome da lotérica', valor: partes[0] || '' },
+      { tipo: 'texto', id: 'nome2', rotulo: '2ª linha do nome (opcional)', valor: partes.slice(1).join(' ') },
+      { tipo: 'texto', id: 'subtitulo', rotulo: 'Linha pequena (opcional)', valor: rascunho.subtitulo || '' },
+      { tipo: 'fonte', id: 'fonteNome', rotulo: 'Fonte do nome' },
+      { tipo: 'fonte', id: 'fonte', rotulo: 'Fonte da tabela' },
+      { tipo: 'fonte', id: 'fonteTitulos', rotulo: 'Fonte dos títulos' },
+      { tipo: 'opcao', id: 'logoCaixa', rotulo: 'Logo "loterias CAIXA"', valores: [true, false], textos: ['Mostrar', 'Esconder'] },
+      { tipo: 'opcao', id: 'telaPreta', rotulo: 'Tela preta à noite', valores: HORARIOS, textos: HORARIOS.map(textoHorario) }
+    ];
+  }
+
+  function valorOpcao(it) {
+    var atual = rascunho[it.id];
+    if (it.id === 'logoCaixa') atual = atual !== false;
+    for (var i = 0; i < it.valores.length; i++) if (JSON.stringify(it.valores[i]) === JSON.stringify(atual === undefined ? null : atual)) return i;
+    return 0;
+  }
+
+  function desenharValor(it) {
+    it.valorEl.innerHTML = '';
+    if (it.tipo === 'fonte') {
+      var nome = rascunho[it.id] || FONTES[0];
+      var s = el('span', 'cfg-amostra', it.valorEl, nome);
+      s.style.fontFamily = "'" + nome + "', sans-serif";
+      if (window.carregarFonte) window.carregarFonte(nome);
+    } else if (it.tipo === 'opcao') {
+      el('span', null, it.valorEl, it.textos[valorOpcao(it)]);
+    }
+  }
+
+  function trocar(it, passo) {
+    if (it.tipo === 'fonte') {
+      var i = FONTES.indexOf(rascunho[it.id]);
+      i = (i + passo + FONTES.length) % FONTES.length;
+      rascunho[it.id] = FONTES[i];
+    } else if (it.tipo === 'opcao') {
+      var j = (valorOpcao(it) + passo + it.valores.length) % it.valores.length;
+      rascunho[it.id] = it.valores[j];
+    }
+    desenharValor(it);
+  }
+
+  function marcar(n) {
+    if (!itens.length) return;
+    foco = (n + itens.length) % itens.length;
+    itens.forEach(function (it, i) { it.el.className = it.el.className.replace(/ foco/g, '') + (i === foco ? ' foco' : ''); });
+  }
+
+  function lerCampos() {
+    itens.forEach(function (it) { if (it.input) it.valor = it.input.value; });
+    var v = {};
+    itens.forEach(function (it) { if (it.tipo === 'texto') v[it.id] = String(it.valor || '').replace(/\|/g, ' ').trim(); });
+    rascunho.nome = (v.nome1 || 'SUA LOTÉRICA') + (v.nome2 ? '|' + v.nome2 : '');
+    rascunho.subtitulo = v.subtitulo;
+  }
+
+  function abrir() {
+    if (aberto) return;
+    aberto = true;
+    rascunho = copia(cliente);
+    fundo = el('div', 'cfg-fundo', document.body);
+    var cx = el('div', 'cfg-caixa', fundo);
+    el('div', 'cfg-titulo', cx, salvo ? 'Configurações da tela' : 'Bem-vindo! Personalize a sua tela');
+    el('div', 'cfg-sub', cx, '▲▼ escolhe   •   ◀▶ muda a opção   •   OK digita ou confirma');
+    itens = [];
+    campos().forEach(function (it) {
+      it.el = el('div', 'cfg-linha', cx);
+      el('div', 'cfg-rotulo', it.el, it.rotulo);
+      if (it.tipo === 'texto') {
+        it.valorEl = el('div', 'cfg-valor', it.el);
+        it.input = el('input', null, it.valorEl);
+        it.input.type = 'text';
+        it.input.value = it.valor;
+        it.input.maxLength = 40;
+      } else {
+        el('div', 'cfg-seta', it.el, '◀');
+        it.valorEl = el('div', 'cfg-valor', it.el);
+        el('div', 'cfg-seta', it.el, '▶');
+        desenharValor(it);
+      }
+      itens.push(it);
+    });
+    var bt = el('div', 'cfg-botoes', cx);
+    itens.push({ tipo: 'botao', acao: 'salvar', el: el('div', 'cfg-botao', bt, 'Salvar') });
+    itens.push({ tipo: 'botao', acao: 'cancelar', el: el('div', 'cfg-botao', bt, salvo ? 'Cancelar' : 'Agora não') });
+    el('div', 'cfg-dica', cx, 'Para abrir esta tela de novo: segure OK por 2 segundos ou aperte MENU no controle.');
+    marcar(0);
+  }
+
+  function fechar(salvar) {
+    if (!aberto) return;
+    lerCampos();
+    if (salvar || !salvo) gravar(salvar ? rascunho : cliente); // "Agora não" na 1ª vez: não pergunta de novo
+    if (salvar) { location.reload(); return; }
+    fundo.parentNode.removeChild(fundo);
+    fundo = null; aberto = false;
+    salvo = ler();
+  }
+
+  function editando() { var a = document.activeElement; return a && a.tagName === 'INPUT'; }
+
+  /* ---------------- controle remoto ---------------- */
+  var ok = { apertado: false, t0: 0, repetiu: false, acionado: false, timer: null, ignorar: false };
+
+  function okCurto() {
+    if (estadoAviso === 'confirmar' && app && app.instalarAtualizacao && app.instalarAtualizacao()) {
+      barra.style.display = 'none'; estadoAviso = '';
+      return;
+    }
+    if (window.forceRefresh) window.forceRefresh();
+  }
+
+  function teclaNoPainel(e, tipo) {
+    var k = e.keyCode;
+    if (k === 93 || k === 67) { if (tipo === 'down') abrir(); return true; } // tecla de menu / "C" no computador
+    if (k !== 13 && k !== 23) return false;
+    if (tipo === 'down') {
+      if (!ok.apertado) {
+        ok.apertado = true; ok.t0 = Date.now(); ok.repetiu = false; ok.acionado = false;
+        clearTimeout(ok.timer);
+        // se a TV não mandar o "soltou o botão", trata como toque curto
+        ok.timer = setTimeout(function () { if (ok.apertado && !ok.acionado && !ok.repetiu) { ok.acionado = true; ok.apertado = false; okCurto(); } }, 1600);
+      } else {
+        ok.repetiu = true;
+        if (!ok.acionado && Date.now() - ok.t0 >= 1200) { ok.acionado = true; ok.ignorar = true; abrir(); }
+      }
+    } else {
+      clearTimeout(ok.timer);
+      if (ok.apertado && !ok.acionado) {
+        ok.acionado = true;
+        if (Date.now() - ok.t0 >= 1200) { ok.ignorar = true; abrir(); } else okCurto();
+      }
+      ok.apertado = false; ok.repetiu = false;
+    }
+    return true;
+  }
+
+  function teclaNaConfig(e) {
+    var k = e.keyCode, it = itens[foco];
+    if ((k === 13 || k === 23) && e.type === 'keyup') { ok.apertado = false; ok.repetiu = false; clearTimeout(ok.timer); }
+    if (ok.ignorar) { if ((k === 13 || k === 23) && e.type === 'keyup') ok.ignorar = false; return true; }
+    if (e.type !== 'keydown') return k === 13 || k === 23;
+    if (editando()) {
+      if (k === 13 || k === 23 || k === 38 || k === 40) {
+        document.activeElement.blur();
+        marcar(foco + (k === 38 ? -1 : 1));
+        return true;
+      }
+      return false; // deixa digitar e mover o cursor
+    }
+    if (k === 38) { marcar(it.tipo === 'botao' ? itens.length - 3 : foco - 1); return true; }
+    if (k === 40) { marcar(foco + 1); return true; }
+    if (k === 37 || k === 39) {
+      if (it.tipo === 'botao') marcar(foco + (k === 37 ? -1 : 1));
+      else trocar(it, k === 37 ? -1 : 1);
+      return true;
+    }
+    if (k === 13 || k === 23) {
+      if (it.tipo === 'texto') {
+        it.input.focus();
+        try { if (app && app.mostrarTeclado) app.mostrarTeclado(); } catch (er) {}
+      } else if (it.tipo === 'botao') fechar(it.acao === 'salvar');
+      else trocar(it, 1);
+      return true;
+    }
+    if (k === 27) { fechar(false); return true; } // Esc no computador
+    return false;
+  }
+
+  function tecla(e) {
+    var tratou = aberto ? teclaNaConfig(e) : teclaNoPainel(e, e.type === 'keydown' ? 'down' : 'up');
+    if (tratou) { e.preventDefault(); e.stopPropagation(); }
+  }
+  document.addEventListener('keydown', tecla, true);
+  document.addEventListener('keyup', tecla, true);
+
+  window.abrirConfiguracoes = abrir;
+  window.voltar = function () {
+    if (!aberto) return false;
+    if (editando()) { document.activeElement.blur(); return true; }
+    fechar(false);
+    return true;
+  };
+
+  // primeira vez nesta TV: abre as configurações para colocar o nome da lotérica
+  if (!salvo) setTimeout(abrir, 1500);
+})();
