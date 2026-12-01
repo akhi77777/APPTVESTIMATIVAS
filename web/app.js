@@ -339,8 +339,15 @@
       }
       cy += lh;
     });
+    // brilho das loterias acumuladas: uma luz que passa pelo card + borda dourada pulsando
+    card.box = box;
+    el('div', 'brilho-borda', box);
+    var luz = el('div', 'brilho-luz', el('div', 'brilho', box));
+    var atraso = (-(nCards++ * 1.3) % 7).toFixed(1) + 's'; // cada card brilha num momento diferente
+    luz.style.webkitAnimationDelay = atraso; luz.style.animationDelay = atraso;
     cards[lot.id] = card;
   }
+  var nCards = 0;
 
   /* ---------- bloco central: nome da lotérica + logo "loterias CAIXA" ---------- */
   function montarCentro(x, y, w, h) {
@@ -546,6 +553,8 @@
 
   function desenhar(lotId) {
     var card = cards[lotId], lot = card.lot, d = cache[lotId] && cache[lotId].d;
+    var brilha = !!(d && d.acumulado && !rateioPendente(d) && CLIENTE.brilho !== false);
+    card.box.className = 'card' + (brilha ? ' acumulada' : '');
     card.slots.forEach(function (s) {
       var div = s.el, tipo = s.tipo, m;
       div.className = 'slot';
