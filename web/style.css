@@ -116,11 +116,24 @@ html, body {
 }
 @-webkit-keyframes pulsar { from { opacity: 0.3; } to { opacity: 1; } }
 @keyframes pulsar { from { opacity: 0.3; } to { opacity: 1; } }
-.card.acumulada .st-acum > * {
+.slot.pulsa > * {
   -webkit-animation: pulsarTexto 1.6s ease-in-out infinite alternate; animation: pulsarTexto 1.6s ease-in-out infinite alternate;
 }
 @-webkit-keyframes pulsarTexto { from { -webkit-transform: scale(1); } to { -webkit-transform: scale(1.12); } }
 @keyframes pulsarTexto { from { transform: scale(1); } to { transform: scale(1.12); } }
+/* estimativa da acumulada: moldura dourada piscando em volta do valor */
+.slot.estim-ouro {
+  z-index: 6;
+  -webkit-animation: piscarOuro 0.9s ease-in-out infinite alternate; animation: piscarOuro 0.9s ease-in-out infinite alternate;
+}
+@-webkit-keyframes piscarOuro {
+  from { box-shadow: 0 0 0 2px rgba(255, 200, 40, 0.35), 0 0 4px 1px rgba(255, 200, 40, 0.2); }
+  to   { box-shadow: 0 0 0 3px #ffe066, 0 0 10px 4px #ffd84d, 0 0 22px 8px rgba(255, 190, 30, 0.85); }
+}
+@keyframes piscarOuro {
+  from { box-shadow: 0 0 0 2px rgba(255, 200, 40, 0.35), 0 0 4px 1px rgba(255, 200, 40, 0.2); }
+  to   { box-shadow: 0 0 0 3px #ffe066, 0 0 10px 4px #ffd84d, 0 0 22px 8px rgba(255, 190, 30, 0.85); }
+}
 
 /* bolinhas */
 .slot .bolas {
