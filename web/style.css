@@ -84,6 +84,44 @@ html, body {
 .st-ganhou { color: #0a8a2a !important; }
 .st-pend { color: #8a6d00 !important; }
 
+/* loteria acumulada: luz que atravessa o card + borda dourada pulsando + "ACUMULOU!" pulsando */
+.brilho, .brilho-borda {
+  position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 6px;
+  pointer-events: none; display: none; z-index: 5;
+}
+.card.acumulada .brilho, .card.acumulada .brilho-borda { display: block; }
+.brilho { overflow: hidden; }
+.brilho-luz {
+  position: absolute; top: -10%; bottom: -10%; left: 0; width: 40%;
+  background: -webkit-linear-gradient(left, rgba(255,255,255,0) 0%, rgba(255,255,255,0.14) 30%, rgba(255,255,255,0.55) 50%, rgba(255,255,255,0.14) 70%, rgba(255,255,255,0) 100%);
+  background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.14) 30%, rgba(255,255,255,0.55) 50%, rgba(255,255,255,0.14) 70%, rgba(255,255,255,0) 100%);
+  -webkit-transform: translateX(-150%) skewX(-20deg); transform: translateX(-150%) skewX(-20deg);
+  -webkit-animation: varrer 7s ease-in-out infinite; animation: varrer 7s ease-in-out infinite;
+  will-change: transform;
+}
+@-webkit-keyframes varrer {
+  0%   { -webkit-transform: translateX(-150%) skewX(-20deg); }
+  40%  { -webkit-transform: translateX(330%) skewX(-20deg); }
+  100% { -webkit-transform: translateX(330%) skewX(-20deg); }
+}
+@keyframes varrer {
+  0%   { transform: translateX(-150%) skewX(-20deg); }
+  40%  { transform: translateX(330%) skewX(-20deg); }
+  100% { transform: translateX(330%) skewX(-20deg); }
+}
+.brilho-borda {
+  box-shadow: inset 0 0 0 3px #ffd84d, inset 0 0 16px rgba(255, 216, 77, 0.75);
+  -webkit-animation: pulsar 1.6s ease-in-out infinite alternate; animation: pulsar 1.6s ease-in-out infinite alternate;
+  will-change: opacity;
+}
+@-webkit-keyframes pulsar { from { opacity: 0.3; } to { opacity: 1; } }
+@keyframes pulsar { from { opacity: 0.3; } to { opacity: 1; } }
+.card.acumulada .st-acum > * {
+  -webkit-animation: pulsarTexto 1.6s ease-in-out infinite alternate; animation: pulsarTexto 1.6s ease-in-out infinite alternate;
+}
+@-webkit-keyframes pulsarTexto { from { -webkit-transform: scale(1); } to { -webkit-transform: scale(1.12); } }
+@keyframes pulsarTexto { from { transform: scale(1); } to { transform: scale(1.12); } }
+
 /* bolinhas */
 .slot .bolas {
   display: -webkit-box; display: -webkit-flex; display: flex;
