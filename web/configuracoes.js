@@ -40,8 +40,14 @@
     barra.className = 'atualiz' + (estadoAviso === 'confirmar' ? ' confirmar' : '');
     barra.style.display = 'block';
     clearTimeout(tAviso);
-    if (estadoAviso === 'ok' || estadoAviso === 'erro') tAviso = setTimeout(function () { barra.style.display = 'none'; estadoAviso = ''; }, 15000);
+    if (estadoAviso === 'ok' || estadoAviso === 'erro') tAviso = setTimeout(esconderAviso, 15000);
+    // segurança: se o download ou a instalação não terminar, o aviso não fica parado cobrindo a tabela
+    else if (estadoAviso === 'baixando' || estadoAviso === 'instalando')
+      tAviso = setTimeout(function () {
+        window.avisoAtualizacao({ estado: 'erro', texto: 'A atualização não terminou. O app tenta de novo mais tarde.' });
+      }, estadoAviso === 'baixando' ? 300000 : 180000);
   };
+  function esconderAviso() { barra.style.display = 'none'; estadoAviso = ''; }
   try { var av = app && app.avisoApk && app.avisoApk(); if (av) window.avisoAtualizacao(JSON.parse(av)); } catch (e) {}
 
   /* ---------------- tela de configurações ---------------- */
