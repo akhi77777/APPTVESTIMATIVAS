@@ -68,13 +68,33 @@
       { tipo: 'fonte', id: 'fonte', rotulo: 'Fonte da tabela' },
       { tipo: 'fonte', id: 'fonteTitulos', rotulo: 'Fonte dos títulos' },
       { tipo: 'opcao', id: 'logoCaixa', rotulo: 'Logo "loterias CAIXA"', valores: [true, false], textos: ['Mostrar', 'Esconder'] },
+      { tipo: 'opcao', id: 'brilho', rotulo: 'Brilho nas acumuladas', valores: [true, false], textos: ['Ligado', 'Desligado'] },
       { tipo: 'opcao', id: 'telaPreta', rotulo: 'Tela preta à noite', valores: HORARIOS, textos: HORARIOS.map(textoHorario) }
-    ];
+    ].concat(app && app.abrirSozinho ? [{ tipo: 'sozinho', id: 'sozinho', rotulo: 'Abrir sozinho ao ligar a TV' }] : []);
   }
+
+  /* "Abrir sozinho ao ligar a TV": o Android só deixa com a permissão "sobrepor a outros apps" */
+  var semOpcaoSozinho = false;
+  function textoSozinho() {
+    var ligado = false;
+    try { ligado = app.abrirSozinho(); } catch (e) {}
+    if (ligado) return 'Ligado ✓';
+    return semOpcaoSozinho ? 'Esta TV não tem essa opção' : 'Desligado — aperte OK para ligar';
+  }
+  function liberarSozinho(it) {
+    var r = '';
+    try { r = app.liberarAbrirSozinho(); } catch (e) {}
+    if (r === 'semOpcao') semOpcaoSozinho = true;
+    desenharValor(it);
+  }
+  // ao voltar da tela de permissão do Android, mostra se ficou ligado
+  window.aoVoltarAoApp = function () {
+    itens.forEach(function (it) { if (it.tipo === 'sozinho') desenharValor(it); });
+  };
 
   function valorOpcao(it) {
     var atual = rascunho[it.id];
-    if (it.id === 'logoCaixa') atual = atual !== false;
+    if (it.id === 'logoCaixa' || it.id === 'brilho') atual = atual !== false;
     for (var i = 0; i < it.valores.length; i++) if (JSON.stringify(it.valores[i]) === JSON.stringify(atual === undefined ? null : atual)) return i;
     return 0;
   }
@@ -88,6 +108,8 @@
       if (window.carregarFonte) window.carregarFonte(nome);
     } else if (it.tipo === 'opcao') {
       el('span', null, it.valorEl, it.textos[valorOpcao(it)]);
+    } else if (it.tipo === 'sozinho') {
+      el('span', null, it.valorEl, textoSozinho());
     }
   }
 
@@ -135,6 +157,9 @@
         it.input.type = 'text';
         it.input.value = it.valor;
         it.input.maxLength = 40;
+      } else if (it.tipo === 'sozinho') {
+        it.valorEl = el('div', 'cfg-valor', it.el);
+        desenharValor(it);
       } else {
         el('div', 'cfg-seta', it.el, '◀');
         it.valorEl = el('div', 'cfg-valor', it.el);
@@ -237,7 +262,8 @@
       if (it.tipo === 'texto') {
         it.input.focus();
         try { if (app && app.mostrarTeclado) app.mostrarTeclado(); } catch (er) {}
-      } else if (it.tipo === 'botao' && it.acao === 'atualizar') procurarAtualizacao();
+      } else if (it.tipo === 'sozinho') liberarSozinho(it);
+      else if (it.tipo === 'botao' && it.acao === 'atualizar') procurarAtualizacao();
       else if (it.tipo === 'botao') fechar(it.acao === 'salvar');
       else trocar(it, 1);
       return true;
