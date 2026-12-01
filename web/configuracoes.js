@@ -140,7 +140,11 @@
     var bt = el('div', 'cfg-botoes', cx);
     itens.push({ tipo: 'botao', acao: 'salvar', el: el('div', 'cfg-botao', bt, 'Salvar') });
     itens.push({ tipo: 'botao', acao: 'cancelar', el: el('div', 'cfg-botao', bt, salvo ? 'Cancelar' : 'Agora não') });
-    el('div', 'cfg-dica', cx, 'Para abrir esta tela de novo: segure OK por 2 segundos ou aperte MENU no controle.');
+    itens.push({ tipo: 'botao', acao: 'atualizar', el: el('div', 'cfg-botao', bt, 'Procurar atualização') });
+    var versao = '';
+    try { versao = app && app.versao ? app.versao() : ''; } catch (e) {}
+    el('div', 'cfg-dica', cx, 'Para abrir esta tela de novo: segure OK por 2 segundos ou aperte MENU no controle.' +
+      (versao ? '   •   Versão do app: ' + versao : ''));
     marcar(0);
   }
 
@@ -152,6 +156,17 @@
     fundo.parentNode.removeChild(fundo);
     fundo = null; aberto = false;
     salvo = ler();
+  }
+
+  function ultimoCampo() { for (var i = itens.length - 1; i >= 0; i--) if (itens[i].tipo !== 'botao') return i; return 0; }
+
+  // Botão "Procurar atualização": fecha a tela (sem salvar) e confere painel + app agora
+  function procurarAtualizacao() {
+    fechar(false);
+    if (app && app.procurarAtualizacao) {
+      try { app.procurarAtualizacao(); return; } catch (e) {}
+    }
+    window.avisoAtualizacao({ estado: 'erro', texto: 'A atualização só funciona no app instalado na TV.' });
   }
 
   function editando() { var a = document.activeElement; return a && a.tagName === 'INPUT'; }
@@ -205,7 +220,7 @@
       }
       return false; // deixa digitar e mover o cursor
     }
-    if (k === 38) { marcar(it.tipo === 'botao' ? itens.length - 3 : foco - 1); return true; }
+    if (k === 38) { marcar(it.tipo === 'botao' ? ultimoCampo() : foco - 1); return true; }
     if (k === 40) { marcar(foco + 1); return true; }
     if (k === 37 || k === 39) {
       if (it.tipo === 'botao') marcar(foco + (k === 37 ? -1 : 1));
@@ -216,7 +231,8 @@
       if (it.tipo === 'texto') {
         it.input.focus();
         try { if (app && app.mostrarTeclado) app.mostrarTeclado(); } catch (er) {}
-      } else if (it.tipo === 'botao') fechar(it.acao === 'salvar');
+      } else if (it.tipo === 'botao' && it.acao === 'atualizar') procurarAtualizacao();
+      else if (it.tipo === 'botao') fechar(it.acao === 'salvar');
       else trocar(it, 1);
       return true;
     }

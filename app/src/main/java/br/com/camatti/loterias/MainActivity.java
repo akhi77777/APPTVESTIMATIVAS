@@ -63,6 +63,7 @@ public class MainActivity extends Activity {
     private AtualizadorApk atualizadorApk;
     private Intent confirmacaoInstalar;     // Android pediu "Instalar": espera alguém apertar OK
     private String ultimoAvisoApk;          // reaplicado se o painel recarregar
+    private volatile boolean checagemManual = false; // alguém apertou "Procurar atualização"
 
     /** Mostra/atualiza o aviso de atualização do app no rodapé do painel. */
     private void avisoApk(String estado, String texto) {
@@ -85,8 +86,15 @@ public class MainActivity extends Activity {
         public void falhou(final String motivo) {
             runOnUiThread(new Runnable() { public void run() {
                 // só avisa se uma atualização estava em andamento (sem internet não incomoda ninguém)
-                if (ultimoAvisoApk != null && (ultimoAvisoApk.contains("baixando") || ultimoAvisoApk.contains("instalando")))
-                    avisoApk("erro", "Não foi possível atualizar o app (" + motivo + "). Tento de novo mais tarde.");
+                if (checagemManual || (ultimoAvisoApk != null && (ultimoAvisoApk.contains("baixando") || ultimoAvisoApk.contains("instalando"))))
+                    avisoApk("erro", "Não foi possível atualizar o app (" + motivo + "). Confira a internet e tente de novo.");
+                checagemManual = false;
+            } });
+        }
+        public void jaAtualizado() {
+            runOnUiThread(new Runnable() { public void run() {
+                if (checagemManual) avisoApk("ok", "O app já está na versão mais nova (v" + BuildConfig.VERSION_NAME + ")");
+                checagemManual = false;
             } });
         }
     };
@@ -171,6 +179,24 @@ public class MainActivity extends Activity {
                     web.requestFocus();
                     InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
                     if (imm != null) imm.showSoftInput(web, InputMethodManager.SHOW_IMPLICIT);
+                }
+            });
+        }
+
+        /** Botão "Procurar atualização" das Configurações: confere agora o painel e o app. */
+        @JavascriptInterface
+        public void procurarAtualizacao() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    if (confirmacaoInstalar != null) { // já baixou: abre direto o "Instalar"
+                        Intent c = confirmacaoInstalar;
+                        confirmacaoInstalar = null;
+                        try { startActivity(c); return; } catch (Exception ignorado) { }
+                    }
+                    checagemManual = true;
+                    MainActivity.this.avisoApk("baixando", "Procurando atualização...");
+                    atualizador.verificar(ouvinte);
+                    atualizadorApk.verificar(ouvinteApk);
                 }
             });
         }

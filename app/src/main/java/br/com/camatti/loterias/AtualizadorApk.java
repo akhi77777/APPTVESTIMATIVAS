@@ -33,6 +33,7 @@ class AtualizadorApk {
         void baixando(String versao);
         void pronto(String versao); // baixado e enviado para instalar
         void falhou(String motivo);
+        void jaAtualizado(); // já está na versão mais nova
     }
 
     private final Context ctx;
@@ -67,7 +68,7 @@ class AtualizadorApk {
             JSONObject a = assets.getJSONObject(i);
             if ("painel-loterias.apk".equals(a.optString("name"))) url = a.optString("browser_download_url");
         }
-        if (codigo <= BuildConfig.VERSION_CODE || url.length() == 0) return;
+        if (codigo <= BuildConfig.VERSION_CODE || url.length() == 0) { ouvinte.jaAtualizado(); return; }
 
         ouvinte.baixando(nome);
         File apk = new File(ctx.getCacheDir(), "atualizacao.apk");
