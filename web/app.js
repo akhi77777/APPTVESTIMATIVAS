@@ -575,7 +575,7 @@
       else if (tipo === 'status' || tipo === 'status2') {
         var st = statusTexto(d, tipo === 'status2' ? 4 : 0);
         texto(div, st.t, s.h, 'forte');
-        div.className = 'slot st-' + st.c;
+        div.className = 'slot st-' + st.c + (brilha && st.c === 'acum' ? ' pulsa' : '');
       }
       else if ((m = /^faixa(\d+)$/.exec(tipo))) linhaFaixa(div, lot, d, +m[1], s.h);
       else if (tipo === 'time') texto(div, 'TIME DO CORAÇÃO: ' + (d.extra || '-'), s.h, 'forte');
@@ -593,6 +593,7 @@
       else if (tipo === 'estimativa') {
         texto(div, d.estimativa > 0 ? 'ESTIMATIVA PRÓXIMO: ' + reais(d.estimativa)
           : 'PRÓXIMO SORTEIO: ' + (d.proxData ? dataCurta(d.proxData) : 'CONCURSO ' + (d.concurso + 1)), s.h, 'forte');
+        if (brilha && d.estimativa > 0) div.className = 'slot estim-ouro'; // acumulada: moldura dourada piscando
       }
       else if (tipo.indexOf('texto:') === 0) texto(div, tipo.substr(6), s.h, 'forte');
 
