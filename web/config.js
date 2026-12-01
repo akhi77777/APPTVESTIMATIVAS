@@ -139,7 +139,7 @@ window.PAINEL_CONFIG = {
       rotulos: ['1º PRÊMIO', '2º PRÊMIO', '3º PRÊMIO', '4º PRÊMIO', '5º PRÊMIO'],
       linhas: ['concurso|data', 'flex',
                'bilhete0', 'premio0', 'flex', 'bilhete1', 'premio1', 'flex', 'bilhete2', 'premio2', 'flex',
-               'bilhete3', 'premio3', 'flex', 'bilhete4', 'premio4', 'flex', 'proximo']
+               'bilhete3', 'premio3', 'flex', 'bilhete4', 'premio4']
     },
     lotomania: {
       nome: 'lotomania', cabecalho: '#f9951b', corpo: '#d9964f', bola: '#f78100', texto: '#9a5a12', colunas: 5,
