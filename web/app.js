@@ -35,6 +35,12 @@
     if (s === null || s === undefined) return '';
     return String(s).replace(/\u0000/g, '').replace(/\s+/g, ' ').replace(/\s*\/\s*/g, '/').replace(/^\s+|\s+$/g, '');
   }
+  // Federal: o bilhete tem 5 algarismos (dezena de milhar). A Caixa às vezes manda com um zero a mais à esquerda.
+  function bilhete5(v) {
+    var s = limpa(v).replace(/\D/g, '').slice(-5);
+    while (s.length < 5) s = '0' + s;
+    return s;
+  }
   function numero(v) {
     if (typeof v === 'number') return v;
     var s = String(v || '0');
@@ -526,7 +532,7 @@
       else if (tipo === 'mes') texto(div, 'MÊS DA SORTE: ' + (d.extra || '-').toUpperCase(), s.h, 'forte');
       else if ((m = /^bilhete(\d+)$/.exec(tipo))) {
         var bil = (d.ordem.length ? d.ordem : d.dezenas)[+m[1]] || '';
-        texto(div, limpa(bil), s.h * 1.05, 'bilhete');
+        texto(div, bil ? bilhete5(bil) : '', s.h * 1.05, 'bilhete');
         div.style.color = lot.bola;
       }
       else if ((m = /^premio(\d+)$/.exec(tipo))) {
