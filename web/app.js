@@ -1,4 +1,4 @@
-/* CAMATTI LOTERIAS — painel de resultados (ES5 para rodar em TVs antigas) */
+/* PAINEL LOTERIAS — painel de resultados (ES5 para rodar em TVs antigas) */
 (function () {
   'use strict';
 
@@ -15,6 +15,8 @@
   var estado = { ocupado: false, timer: null, proxima: null, ultimaOk: null, falhas: 0, carregadoEm: new Date() };
   try { var ok0 = +localStorage.getItem(CACHE_KEY + '_ok'); if (ok0) estado.ultimaOk = new Date(ok0); } catch (e) {}
   var stage, rodape, aviso, cortina, desloc = { x: 0, y: 0 };
+  var CLIENTE = {};   // nome no centro, fontes etc. (config.js + o que a lotérica escolheu na TV)
+  var nomeCentro = null;
 
   /* ---------------- utilidades ---------------- */
   function el(tag, cls, pai) {
@@ -76,7 +78,7 @@
       x.timeout = 20000;
       x.onload = function () {
         if (x.status >= 200 && x.status < 300) {
-          try { ok(JSON.parse(x.responseText.replace(/^﻿/, ''))); } catch (e) { falha(new Error('resposta inválida')); }
+          try { ok(JSON.parse(x.responseText.replace(/^\uFEFF/, ''))); } catch (e) { falha(new Error('resposta inválida')); }
         } else falha(new Error('HTTP ' + x.status));
       };
       x.onerror = function () { falha(new Error('sem conexão')); };
@@ -132,13 +134,62 @@
   }
   function valido(d) { return d && d.concurso > 0 && (d.dezenas.length > 0 || d.ordem.length > 0); }
 
-  function buscarLoteria(lot) {
-    var pedidos = CFG.fontes.map(function (f) {
-      return httpGet(f.url.replace('{id}', lot.id)).then(function (j) {
-        var d = LEITORES[f.tipo](j);
+  // Ajustes por modalidade, para qualquer fonte de dados
+  function normalizar(lot, d) {
+    if (lot.id === 'supersete') {
+      // Super Sete: cada número é uma COLUNA (1ª a 7ª). A ordem certa é a do sorteio;
+      // a lista "listaDezenas" pode vir em ordem crescente, o que embaralha as colunas.
+      var ordem = (d.ordem && d.ordem.length === 7) ? d.ordem : d.dezenas;
+      d.dezenas = ordem.map(function (v) { return String(parseInt(limpa(v), 10) || 0); });
+    }
+    return d;
+  }
+
+  /* ---------- resultado atrasado ---------- */
+  function sorteioEsperado(d) {
+    var dt = parseData(d && d.proxData);
+    if (!dt) return null;
+    var hs = CFG.horarioSorteio || { domingo: '11:00', semana: '21:00' };
+    var m = minutosDe(dt.getDay() === 0 ? hs.domingo : hs.semana);
+    dt.setHours(Math.floor(m / 60), m % 60, 0, 0);
+    return dt;
+  }
+  function atrasado(d) {
+    var e = sorteioEsperado(d);
+    if (!e) return false;
+    var passou = (Date.now() - e.getTime()) / 60000;
+    return passou >= (CFG.atrasoMin || 60) && passou <= (CFG.atrasoMaxHoras || 72) * 60;
+  }
+  function algumAtrasado() {
+    for (var i = 0; i < LISTA.length; i++) { var c = cache[LISTA[i].id]; if (c && atrasado(c.d)) return true; }
+    return false;
+  }
+
+  function pedir(f, url, lot) {
+    var tentativa = function () {
+      return httpGet(url).then(function (j) {
+        var d = normalizar(lot, LEITORES[f.tipo](j));
         d.fonte = f.nome;
         return valido(d) ? d : null;
-      }, function () { return null; });
+      });
+    };
+    // a Caixa às vezes falha na 1ª tentativa: tenta de novo uma vez
+    var p = tentativa();
+    if (f.tipo === 'caixa') p = p.then(null, function () {
+      return new Promise(function (ok) { setTimeout(ok, 3000); }).then(tentativa);
+    });
+    return p.then(null, function () { return null; });
+  }
+
+  function buscarLoteria(lot) {
+    var atual = cache[lot.id] && cache[lot.id].d;
+    var pedidos = [];
+    CFG.fontes.forEach(function (f) {
+      pedidos.push(pedir(f, f.url.replace('{id}', lot.id), lot));
+      // se o próximo concurso já devia ter saído, pede ele diretamente pelo número
+      if (atual && f.urlConcurso && atrasado(atual)) {
+        pedidos.push(pedir(f, f.urlConcurso.replace('{id}', lot.id).replace('{n}', atual.concurso + 1), lot));
+      }
     });
     return Promise.all(pedidos).then(function (lista) {
       var melhor = null;
@@ -268,6 +319,91 @@
     cards[lot.id] = card;
   }
 
+  /* ---------- bloco central: nome da lotérica + logo "loterias CAIXA" ---------- */
+  function montarCentro(x, y, w, h) {
+    var c = el('div', 'centro', stage);
+    c.style.left = x + 'px'; c.style.top = y + 'px'; c.style.width = w + 'px'; c.style.height = h + 'px';
+    var linhas = String(CLIENTE.nome || '').split(/\n|\|/);
+    var temSub = !!CLIENTE.subtitulo, temCaixa = CLIENTE.logoCaixa !== false;
+    var hNome = temCaixa ? (temSub ? 34 : 42) : (temSub ? 52 : h - 6);
+    nomeCentro = { el: el('div', 'nome', c), h: hNome, linhas: linhas };
+    if (CLIENTE.corNome) nomeCentro.el.style.color = CLIENTE.corNome;
+    nomeCentro.el.style.height = hNome + 'px';
+    linhas.forEach(function (t, i) {
+      if (i) el('br', null, nomeCentro.el);
+      nomeCentro.el.appendChild(document.createTextNode(t));
+    });
+    if (temSub) {
+      var sub = el('div', 'subtitulo', c);
+      sub.appendChild(document.createTextNode(CLIENTE.subtitulo));
+    }
+    if (temCaixa) {
+      // imagem em logo.css: mostra só a faixa "loterias CAIXA" (544x176; faixa em x 13–528, y 98–162)
+      var lc = el('div', 'logo-caixa logo', c);
+      var hc = h - hNome - (temSub ? 18 : 0) - 4, esc = Math.min(w / 515, hc / 64);
+      lc.style.height = hc + 'px';
+      lc.style.backgroundSize = (544 * esc) + 'px ' + (176 * esc) + 'px';
+      lc.style.backgroundPosition = ((w - 515 * esc) / 2 - 13 * esc) + 'px ' + ((hc - 64 * esc) / 2 - 98 * esc) + 'px';
+    }
+    ajustarNome();
+  }
+  function ajustarNome() {
+    if (!nomeCentro) return;
+    var e = nomeCentro.el, n = nomeCentro.linhas.length;
+    var tam = Math.floor(nomeCentro.h / n * 0.86), guarda = 0;
+    e.style.fontSize = tam + 'px'; e.style.lineHeight = (nomeCentro.h / n) + 'px';
+    while ((e.scrollWidth > e.clientWidth + 0.5 || e.scrollHeight > e.clientHeight + 0.5) && tam > 8 && guarda++ < 60) {
+      tam -= 1; e.style.fontSize = tam + 'px';
+    }
+  }
+
+  /* ---------- fontes personalizadas (Google Fonts, guardadas na TV) ---------- */
+  var SISTEMA = ['sans-serif', 'serif', 'monospace', 'sans-serif-condensed'];
+  function urlFonte(nome, pesos) {
+    return 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(nome).replace(/%20/g, '+') +
+      (pesos ? ':wght@' + pesos : '') + '&display=swap';
+  }
+  function baixarTexto(url) {
+    return new Promise(function (ok, falha) {
+      var x = new XMLHttpRequest();
+      x.open('GET', IN_APP ? '/cache?u=' + encodeURIComponent(url) : url, true);
+      x.timeout = 20000;
+      x.onload = function () { x.status === 200 ? ok(x.responseText) : falha(new Error('HTTP ' + x.status)); };
+      x.onerror = x.ontimeout = function () { falha(new Error('rede')); };
+      x.send();
+    });
+  }
+  function carregarFonte(nome) {
+    if (!nome || SISTEMA.indexOf(nome) >= 0) return Promise.resolve();
+    // tenta com negrito; se a fonte não tiver esses pesos, pega a versão simples
+    return baixarTexto(urlFonte(nome, '400;700')).then(null, function () { return baixarTexto(urlFonte(nome)); })
+      .then(function (css) {
+        if (IN_APP) css = css.replace(/url\((https:\/\/fonts\.gstatic\.com[^)]+)\)/g, function (m, u) {
+          return 'url(/cache?u=' + encodeURIComponent(u) + ')';
+        });
+        var st = el('style', null, document.head);
+        st.appendChild(document.createTextNode(css));
+      }).then(null, function () { /* sem internet e sem cópia: usa a fonte padrão */ });
+  }
+  function familia(nome, reserva) {
+    return nome ? "'" + nome.replace(/'/g, '') + "', " + reserva : reserva;
+  }
+  function aplicarFontes() {
+    var base = "'Roboto Condensed', 'sans-serif-condensed', Roboto, Arial, sans-serif";
+    var tit = "'Roboto', 'sans-serif', Arial, sans-serif";
+    var css = '.stage, .stage .slot, .stage .bola { font-family: ' + familia(CLIENTE.fonte, base) + '; }\n' +
+      '.stage .titulo, .stage .rotulo, .stage .ordinal { font-family: ' + familia(CLIENTE.fonteTitulos, tit) + '; }\n' +
+      '.stage .centro .nome, .stage .centro .subtitulo { font-family: ' + familia(CLIENTE.fonteNome || CLIENTE.fonteTitulos, tit) + '; }\n';
+    var st = el('style', null, document.head);
+    st.appendChild(document.createTextNode(css));
+    var nomes = [CLIENTE.fonte, CLIENTE.fonteTitulos, CLIENTE.fonteNome].filter(function (n, i, a) { return n && a.indexOf(n) === i; });
+    return Promise.all(nomes.map(carregarFonte)).then(function () {
+      var redesenhar = function () { desenharTudo(); ajustarNome(); };
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(redesenhar);
+      setTimeout(redesenhar, 2500);
+    });
+  }
+
   function montar() {
     stage = el('div', 'stage', document.body);
     var g = CFG.grade, cols = CFG.colunas;
@@ -284,8 +420,7 @@
         var ultimo = i === itens.length - 1;
         var h = ultimo ? (y1 - y) : alturaNatural(lot);
         if (lot === 'LOGO') {
-          var lg = el('div', 'logo', stage);
-          lg.style.left = x + 'px'; lg.style.top = y + 'px'; lg.style.width = w + 'px'; lg.style.height = h + 'px';
+          montarCentro(x, y, w, h);
         } else {
           montarCard(lot, x, y, w, h);
         }
@@ -371,7 +506,12 @@
 
       if (tipo === 'concurso') texto(div, 'CONCURSO ' + d.concurso, s.h, 'forte');
       else if (tipo === 'data') texto(div, d.data, s.h, 'forte');
-      else if (tipo === 'proximo') texto(div, d.proxData ? 'PRÓXIMO: ' + dataCurta(d.proxData) : '', s.h);
+      else if (tipo === 'proximo') {
+        if (atrasado(d)) {
+          texto(div, 'CONCURSO ' + (d.concurso + 1) + ': AGUARDANDO RESULTADO', s.h, 'forte');
+          div.className = 'slot st-pend';
+        } else texto(div, d.proxData ? 'PRÓXIMO: ' + dataCurta(d.proxData) : '', s.h);
+      }
       else if (tipo === 'dezenas') bolas(div, d.dezenas, s.w, s.h, lot.bola);
       else if (tipo === 'dezenas2') bolas(div, d.dezenas2, s.w, s.h, lot.bola);
       else if (tipo === 'grade') bolas(div, d.dezenas, s.w, s.h, lot.bola, lot.colunas || 5);
@@ -442,7 +582,7 @@
 
   function agendar() {
     clearTimeout(estado.timer);
-    var min = emPico() ? CFG.intervaloPicoMin : CFG.intervaloNormalMin;
+    var min = (emPico() || algumAtrasado()) ? CFG.intervaloPicoMin : CFG.intervaloNormalMin;
     estado.proxima = new Date(Date.now() + min * 60000);
     estado.timer = setTimeout(atualizarTudo, min * 60000);
     atualizarRodape();
@@ -451,31 +591,32 @@
   function atualizarTudo() {
     if (estado.ocupado) return;
     estado.ocupado = true;
-    var falhas = 0, i = 0, lots = LISTA;
-    function proxima() {
-      if (i >= lots.length) {
-        estado.ocupado = false;
-        estado.falhas = falhas;
-        if (falhas < lots.length) {
-          estado.ultimaOk = new Date();
-          try { localStorage.setItem(CACHE_KEY + '_ok', String(estado.ultimaOk.getTime())); } catch (e) {}
-        }
-        agendar();
-        return;
+    var falhas = 0, fila = LISTA.slice(), ativos = 0, PARALELO = 3;
+    function terminou() {
+      estado.ocupado = false;
+      estado.falhas = falhas;
+      if (falhas < LISTA.length) {
+        estado.ultimaOk = new Date();
+        try { localStorage.setItem(CACHE_KEY + '_ok', String(estado.ultimaOk.getTime())); } catch (e) {}
       }
-      var lot = lots[i++];
+      agendar();
+    }
+    function proxima() {
+      if (!fila.length) { if (ativos === 0) terminou(); return; }
+      var lot = fila.shift();
+      ativos++;
       buscarLoteria(lot).then(function (d) {
         var atual = cache[lot.id] && cache[lot.id].d;
         if (!d) { falhas++; }
         else if (!atual || d.concurso > atual.concurso ||
                  (d.concurso === atual.concurso && JSON.stringify(d) !== JSON.stringify(atual))) {
           cache[lot.id] = { d: d, em: Date.now() };
-          desenhar(lot.id);
           salvarCache();
         }
-      }).then(proxima, proxima);
+        desenhar(lot.id);
+      }).then(null, function () { falhas++; }).then(function () { ativos--; proxima(); });
     }
-    proxima();
+    for (var k = 0; k < PARALELO; k++) proxima();
   }
 
   function verificarRecarga() {
@@ -512,20 +653,34 @@
     atualizarTudo();
   };
 
-  document.addEventListener('keydown', function (e) {
-    var k = e.keyCode;
-    if (k === 13 || k === 23 || k === 82) window.forceRefresh(); // OK / Enter / R
-  });
 
   window.addEventListener('resize', escala);
 
-  montar();
-  escala();
-  desenharTudo();
-  atualizarTudo();
-  verificarCortina();
-  setInterval(function () { atualizarRodape(); verificarRecarga(); verificarCortina(); }, 60000);
-  setInterval(deslocar, ((CFG.protecaoTela && CFG.protecaoTela.intervaloMin) || 4) * 60000);
-  // avisa o app Android que o painel abriu sem erro (usado na atualização automática)
-  try { if (window.AppTV && window.AppTV.painelOk) window.AppTV.painelOk(); } catch (e) {}
+  window.carregarFonte = carregarFonte; // usado pela tela de Configurações (prévia das fontes)
+
+  /** Liga o painel. "cliente" = { nome, subtitulo, logoCaixa, fonte, fonteTitulos, fonteNome, corNome } */
+  window.iniciarPainel = function (cliente) {
+    if (stage) return;
+    CLIENTE = cliente || CFG.cliente || {};
+    if (CLIENTE.telaPreta !== undefined) {
+      CFG.protecaoTela = CFG.protecaoTela || {};
+      CFG.protecaoTela.telaPretaHorario = CLIENTE.telaPreta;
+    }
+    montar();
+    escala();
+    aplicarFontes();
+    desenharTudo();
+    atualizarTudo();
+    verificarCortina();
+    setInterval(function () {
+      atualizarRodape(); verificarRecarga(); verificarCortina();
+      LISTA.forEach(function (l) { var c = cache[l.id]; if (c && c.d && c.d.proxData) desenhar(l.id); });
+      // se algo ficou atrasado no meio de um intervalo longo, antecipa a próxima busca
+      if (algumAtrasado() && estado.proxima && estado.proxima - Date.now() > CFG.intervaloPicoMin * 60000 && !estado.ocupado) {
+        clearTimeout(estado.timer); atualizarTudo();
+      }
+    }, 60000);
+    setInterval(deslocar, ((CFG.protecaoTela && CFG.protecaoTela.intervaloMin) || 4) * 60000);
+  };
+
 })();

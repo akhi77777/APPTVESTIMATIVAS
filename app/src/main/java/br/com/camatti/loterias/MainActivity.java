@@ -6,11 +6,16 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.view.inputmethod.InputMethodManager;
+import android.content.Intent;
+import android.content.pm.PackageInstaller;
+import org.json.JSONObject;
 import android.webkit.JavascriptInterface;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -23,6 +28,8 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.security.MessageDigest;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -53,6 +60,65 @@ public class MainActivity extends Activity {
     private volatile File pastaWeb;          // versão baixada em uso (null = a do APK)
     private volatile boolean painelOk = false;
     private String versaoCarregada;
+    private AtualizadorApk atualizadorApk;
+    private Intent confirmacaoInstalar;     // Android pediu "Instalar": espera alguém apertar OK
+    private String ultimoAvisoApk;          // reaplicado se o painel recarregar
+
+    /** Mostra/atualiza o aviso de atualização do app no rodapé do painel. */
+    private void avisoApk(String estado, String texto) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("estado", estado);
+            o.put("texto", texto);
+            ultimoAvisoApk = o.toString();
+        } catch (Exception e) { return; }
+        if (web != null) web.evaluateJavascript("window.avisoAtualizacao && window.avisoAtualizacao(" + ultimoAvisoApk + ");", null);
+    }
+
+    private final AtualizadorApk.Ouvinte ouvinteApk = new AtualizadorApk.Ouvinte() {
+        public void baixando(final String v) {
+            runOnUiThread(new Runnable() { public void run() { avisoApk("baixando", "Baixando atualização do app (v" + v + ")..."); } });
+        }
+        public void pronto(final String v) {
+            runOnUiThread(new Runnable() { public void run() { avisoApk("instalando", "Instalando atualização v" + v + "..."); } });
+        }
+        public void falhou(final String motivo) {
+            runOnUiThread(new Runnable() { public void run() {
+                // só avisa se uma atualização estava em andamento (sem internet não incomoda ninguém)
+                if (ultimoAvisoApk != null && (ultimoAvisoApk.contains("baixando") || ultimoAvisoApk.contains("instalando")))
+                    avisoApk("erro", "Não foi possível atualizar o app (" + motivo + "). Tento de novo mais tarde.");
+            } });
+        }
+    };
+
+    private final Runnable verificacaoApk = new Runnable() {
+        public void run() {
+            atualizadorApk.verificar(ouvinteApk);
+            handler.postDelayed(this, VERIFICAR_A_CADA_MS);
+        }
+    };
+
+    /** Resposta do Android sobre a instalação da atualização. */
+    private void tratarStatusInstalacao(Intent i) {
+        if (i == null || !AtualizadorApk.ACAO_STATUS.equals(i.getAction())) return;
+        int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -999);
+        if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            confirmacaoInstalar = i.getParcelableExtra(Intent.EXTRA_INTENT);
+            avisoApk("confirmar", "Nova versão do app pronta — aperte OK no controle para instalar");
+        } else if (st == PackageInstaller.STATUS_SUCCESS) {
+            avisoApk("ok", "App atualizado!");
+        } else if (st != -999) {
+            String m = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+            avisoApk("erro", "A atualização do app falhou" + (m != null ? ": " + m : "") + ". Tento de novo mais tarde.");
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        tratarStatusInstalacao(intent);
+    }
 
     private final AtualizadorPainel.Ouvinte ouvinte = new AtualizadorPainel.Ouvinte() {
         public void novaVersao(final File pasta, String versao) {
@@ -84,10 +150,44 @@ public class MainActivity extends Activity {
         }
     };
 
-    /** Chamado pelo painel (JavaScript) quando abriu sem erro. */
+    /** Ponte entre o painel (JavaScript) e o Android. */
     private class Ponte {
         @JavascriptInterface
         public void painelOk() { painelOk = true; }
+
+        /** Último aviso de atualização do app (para mostrar de novo depois de recarregar). */
+        @JavascriptInterface
+        public String avisoApk() { return ultimoAvisoApk == null ? "" : ultimoAvisoApk; }
+
+        @JavascriptInterface
+        public String versao() { return BuildConfig.VERSION_NAME; }
+
+        /** Abre o teclado da TV para digitar num campo das Configurações. */
+        @JavascriptInterface
+        public void mostrarTeclado() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    if (web == null) return;
+                    web.requestFocus();
+                    InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                    if (imm != null) imm.showSoftInput(web, InputMethodManager.SHOW_IMPLICIT);
+                }
+            });
+        }
+
+        /** Alguém apertou OK com o aviso "aperte OK para instalar" na tela. */
+        @JavascriptInterface
+        public boolean instalarAtualizacao() {
+            final Intent c = confirmacaoInstalar;
+            if (c == null) return false;
+            confirmacaoInstalar = null;
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try { startActivity(c); } catch (Exception e) { MainActivity.this.avisoApk("erro", "Não consegui abrir o instalador."); }
+                }
+            });
+            return true;
+        }
     }
 
     private void carregar() {
@@ -108,6 +208,9 @@ public class MainActivity extends Activity {
         pastaWeb = atualizador.pastaAtiva();
         criarWebView();
         handler.postDelayed(verificacaoPeriodica, 20000); // 1ª verificação 20 s depois de abrir
+        atualizadorApk = new AtualizadorApk(this, BuildConfig.REPO);
+        handler.postDelayed(verificacaoApk, 90000);        // confere se há app novo 1,5 min depois de abrir
+        tratarStatusInstalacao(getIntent());
     }
 
     private void criarWebView() {
@@ -157,6 +260,7 @@ public class MainActivity extends Activity {
             if (u == null || !HOST.equals(u.getHost())) return null;
             String caminho = u.getPath() == null ? "/" : u.getPath();
             if ("/proxy".equals(caminho)) return proxy(u.getQueryParameter("u"));
+            if ("/cache".equals(caminho)) return cacheFonte(u.getQueryParameter("u"));
             return arquivo(caminho);
         }
 
@@ -250,6 +354,48 @@ public class MainActivity extends Activity {
         }
     }
 
+    /**
+     * Fontes do Google: baixa uma vez e guarda na TV, para funcionar mesmo sem internet.
+     * Só aceita fonts.googleapis.com e fonts.gstatic.com.
+     */
+    private WebResourceResponse cacheFonte(String alvo) {
+        Map<String, String> cab = new HashMap<String, String>();
+        cab.put("Access-Control-Allow-Origin", "*");
+        cab.put("Cache-Control", "max-age=31536000");
+        try {
+            if (alvo == null || !(alvo.startsWith("https://fonts.googleapis.com/") || alvo.startsWith("https://fonts.gstatic.com/"))) {
+                return resposta(400, "Bad Request", cab, "");
+            }
+            File pasta = new File(getFilesDir(), "fontes");
+            if (!pasta.exists()) pasta.mkdirs();
+            MessageDigest md = MessageDigest.getInstance("SHA-1");
+            StringBuilder h = new StringBuilder();
+            for (byte b : md.digest(alvo.getBytes("UTF-8"))) h.append(String.format("%02x", b & 0xff));
+            File arq = new File(pasta, h.toString());
+            String mime = alvo.contains("fonts.googleapis.com") ? "text/css"
+                    : alvo.endsWith(".woff2") ? "font/woff2" : alvo.endsWith(".woff") ? "font/woff" : "font/ttf";
+            if (!arq.exists() || arq.length() == 0) {
+                HttpURLConnection c = (HttpURLConnection) new URL(alvo).openConnection();
+                try {
+                    c.setConnectTimeout(12000);
+                    c.setReadTimeout(20000);
+                    c.setRequestProperty("User-Agent", USER_AGENT);
+                    if (c.getResponseCode() != 200) return resposta(c.getResponseCode() >= 400 ? c.getResponseCode() : 502, "Erro", cab, "");
+                    byte[] dados = ler(c.getInputStream());
+                    File tmp = new File(pasta, h + ".tmp");
+                    FileOutputStream out = new FileOutputStream(tmp);
+                    try { out.write(dados); } finally { out.close(); }
+                    if (!tmp.renameTo(arq)) return new WebResourceResponse(mime, "UTF-8", 200, "OK", cab, new ByteArrayInputStream(dados));
+                } finally {
+                    c.disconnect();
+                }
+            }
+            return new WebResourceResponse(mime, "UTF-8", 200, "OK", cab, new FileInputStream(arq));
+        } catch (Exception e) {
+            return resposta(502, "Bad Gateway", cab, "");
+        }
+    }
+
     private static WebResourceResponse resposta(int codigo, String motivo, Map<String, String> cab, String corpo) {
         try {
             return new WebResourceResponse("application/json", "UTF-8", codigo, motivo, cab,
@@ -273,30 +419,30 @@ public class MainActivity extends Activity {
     }
 
     /* ------------------------------------------------------------------ */
-    /* Controle remoto: OK = atualizar agora | MENU = recarregar painel   */
-    /* VOLTAR duas vezes = sair                                           */
+    /* Controle remoto: OK, setas e "segurar OK" são tratados pelo painel (JavaScript).  */
+    /* MENU = abrir Configurações | VOLTAR = fecha as Configurações; 2x = sair            */
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (web != null && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER
-                || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)) {
-            web.evaluateJavascript("window.forceRefresh && window.forceRefresh();", null);
-            return true;
-        }
-        if (web != null && (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_PROG_RED)) {
-            atualizador.verificar(ouvinte);
-            carregar();
-            Toast.makeText(this, "Recarregando e procurando atualização...", Toast.LENGTH_SHORT).show();
+        if (web != null && (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_SETTINGS
+                || keyCode == KeyEvent.KEYCODE_PROG_RED)) {
+            web.evaluateJavascript("window.abrirConfiguracoes && window.abrirConfiguracoes();", null);
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_BACK) {
-            long agora = System.currentTimeMillis();
-            if (agora - ultimoVoltar < 2500) {
-                finish();
-            } else {
-                ultimoVoltar = agora;
-                Toast.makeText(this, "Aperte VOLTAR de novo para sair", Toast.LENGTH_SHORT).show();
-            }
+            if (web == null) { finish(); return true; }
+            web.evaluateJavascript("window.voltar ? window.voltar() : false", new ValueCallback<String>() {
+                public void onReceiveValue(String r) {
+                    if ("true".equals(r)) return; // as Configurações trataram o VOLTAR
+                    long agora = System.currentTimeMillis();
+                    if (agora - ultimoVoltar < 2500) {
+                        finish();
+                    } else {
+                        ultimoVoltar = agora;
+                        Toast.makeText(MainActivity.this, "Aperte VOLTAR de novo para sair", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
             return true;
         }
         return super.onKeyDown(keyCode, event);

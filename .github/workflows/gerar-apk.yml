@@ -1,8 +1,17 @@
 name: Gerar APK para TV
 
 on:
+  # Gera APK novo só quando muda o código do app (pasta app/ ou arquivos de compilação).
+  # Mudanças na pasta web/ chegam nas TVs sozinhas, sem APK novo.
   push:
     branches: [ main ]
+    paths:
+      - 'app/**'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle.properties'
+      - '.github/workflows/gerar-apk.yml'
+  # Botão "Run workflow" na aba Actions: gera um APK novo quando você quiser
   workflow_dispatch:
 
 permissions:
@@ -36,21 +45,21 @@ jobs:
         run: gradle :app:assembleRelease --no-daemon --stacktrace
 
       - name: Renomear APK
-        run: cp app/build/outputs/apk/release/app-release.apk camatti-loterias.apk
+        run: cp app/build/outputs/apk/release/app-release.apk painel-loterias.apk
 
       - name: Guardar APK (aba Actions)
         uses: actions/upload-artifact@v4
         with:
-          name: camatti-loterias-apk
-          path: camatti-loterias.apk
+          name: painel-loterias-apk
+          path: painel-loterias.apk
 
       - name: Publicar na página de Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Camatti Loterias v1.0.${{ github.run_number }}
+          name: Painel Loterias v1.0.${{ github.run_number }}
           body: |
-            Link fixo para baixar sempre a versão mais nova (use no app Downloader da TV):
-            https://github.com/${{ github.repository }}/releases/latest/download/camatti-loterias.apk
-          files: camatti-loterias.apk
+            Link fixo para instalar na TV (app Downloader):
+            https://github.com/${{ github.repository }}/releases/latest/download/painel-loterias.apk
+          files: painel-loterias.apk
           make_latest: true

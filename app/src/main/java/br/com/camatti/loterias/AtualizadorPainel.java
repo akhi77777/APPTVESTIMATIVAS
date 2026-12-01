@@ -36,6 +36,10 @@ class AtualizadorPainel {
         this.repo = repo;
     }
 
+    private String urlLista() { return "https://api.github.com/repos/" + repo + "/contents/web?ref=main"; }
+
+    private String urlArquivo(String sha) { return "https://api.github.com/repos/" + repo + "/git/blobs/" + sha; }
+
     private SharedPreferences prefs() { return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
 
     /** Pasta da versão baixada que está em uso (ou null = usar a do APK). */
@@ -72,7 +76,7 @@ class AtualizadorPainel {
     }
 
     private void verificarAgora(Ouvinte ouvinte) throws Exception {
-        byte[] lista = baixar("https://api.github.com/repos/" + repo + "/contents/web?ref=main", "application/vnd.github+json");
+        byte[] lista = baixar(urlLista(), "application/vnd.github+json");
         JSONArray arr = new JSONArray(new String(lista, "UTF-8"));
         List<String[]> arquivos = new ArrayList<String[]>();
         List<String> chave = new ArrayList<String>();
@@ -100,7 +104,7 @@ class AtualizadorPainel {
         apagar(tmp);
         if (!tmp.mkdirs()) return;
         for (String[] a : arquivos) {
-            byte[] dados = baixar("https://api.github.com/repos/" + repo + "/git/blobs/" + a[1], "application/vnd.github.raw");
+            byte[] dados = baixar(urlArquivo(a[1]), "application/vnd.github.raw");
             if (!a[1].equals(shaGit(dados))) { apagar(tmp); return; } // arquivo incompleto: tenta depois
             FileOutputStream out = new FileOutputStream(new File(tmp, a[0]));
             try { out.write(dados); } finally { out.close(); }

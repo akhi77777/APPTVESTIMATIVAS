@@ -38,7 +38,21 @@ html, body {
   position: absolute; width: 42px; text-align: center; color: #fff;
   font-size: 24px; font-weight: 800; text-shadow: 0 1px 2px rgba(0,0,0,0.3);
 }
-.logo { position: absolute; } /* imagem em logo.css */
+.centro {
+  position: absolute; display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column;
+  -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
+}
+.centro .nome {
+  width: 100%; text-align: center; color: #fff; font-weight: 800; font-style: italic;
+  white-space: nowrap; overflow: hidden; letter-spacing: 0.5px;
+  text-shadow: 0 2px 3px rgba(0, 30, 80, 0.45); text-transform: uppercase;
+}
+.centro .subtitulo {
+  height: 18px; line-height: 18px; color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 30, 80, 0.45);
+}
+.centro .logo-caixa { width: 100%; margin-top: 4px; background-repeat: no-repeat; } /* imagem em logo.css */
 .cortina { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #000; display: none; z-index: 10; }
 
 .slot {
@@ -95,8 +109,57 @@ html, body {
   font-family: 'Roboto Condensed', 'sans-serif-condensed', Arial, sans-serif;
 }
 .aviso {
-  position: fixed; left: 50%; bottom: 6%; -webkit-transform: translateX(-50%); transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: 11%; -webkit-transform: translateX(-50%); transform: translateX(-50%);
   background: rgba(0,0,0,0.75); color: #fff; padding: 14px 28px; border-radius: 30px;
   font: 700 22px Arial, sans-serif; opacity: 0; -webkit-transition: opacity .4s; transition: opacity .4s;
   pointer-events: none;
 }
+
+/* Configurações na TV (controle remoto) */
+.cfg-fundo {
+  position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 30;
+  background: rgba(0, 15, 45, 0.72);
+  display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
+  font-family: Roboto, Arial, sans-serif; color: #fff;
+}
+.cfg-caixa {
+  width: 64vw; max-height: 94vh; overflow: hidden; border-radius: 2vh; background: #0b2f6b;
+  box-shadow: 0 1vh 5vh rgba(0, 0, 0, 0.5); padding: 2.6vh 3vw 2vh;
+}
+.cfg-titulo { font-size: 3.6vh; font-weight: 800; margin-bottom: 0.4vh; }
+.cfg-sub { font-size: 2vh; opacity: 0.75; margin-bottom: 1.6vh; }
+.cfg-linha {
+  display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-align-items: center; align-items: center;
+  padding: 0.9vh 1.2vw; border-radius: 1.2vh; margin-bottom: 0.6vh; border: 0.3vh solid transparent;
+  font-size: 2.4vh;
+}
+.cfg-linha.foco { background: rgba(255, 255, 255, 0.12); border-color: #ffd200; }
+.cfg-rotulo { width: 34%; font-weight: 700; }
+.cfg-valor { -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; text-align: center; white-space: nowrap; overflow: hidden; }
+.cfg-valor input {
+  width: 100%; box-sizing: border-box; font-size: 2.4vh; padding: 0.8vh 1vw; border-radius: 0.8vh;
+  border: 0; background: #fff; color: #0b2f6b; font-weight: 700; text-align: center;
+}
+.cfg-seta { width: 3vw; text-align: center; color: #ffd200; font-weight: 800; opacity: 0.35; }
+.cfg-linha.foco .cfg-seta { opacity: 1; }
+.cfg-botoes {
+  display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-justify-content: center; justify-content: center; margin-top: 1.4vh;
+}
+.cfg-botao {
+  margin: 0 1vw; padding: 1.2vh 3vw; border-radius: 1.2vh; font-size: 2.5vh; font-weight: 800;
+  background: rgba(255, 255, 255, 0.12); border: 0.3vh solid transparent;
+}
+.cfg-botao.foco { background: #ffd200; color: #0b2f6b; }
+.cfg-dica { margin-top: 1.4vh; font-size: 1.8vh; opacity: 0.65; text-align: center; }
+.cfg-amostra { font-size: 2.8vh; }
+
+/* aviso de atualização do app (rodapé) */
+.atualiz {
+  position: fixed; left: 50%; bottom: 2.2vh; z-index: 25; -webkit-transform: translateX(-50%); transform: translateX(-50%);
+  padding: 1.2vh 2.4vw; border-radius: 4vh; font: 700 2.2vh Roboto, Arial, sans-serif;
+  background: rgba(0, 0, 0, 0.78); color: #fff; white-space: nowrap; display: none;
+}
+.atualiz.confirmar { background: #ffd200; color: #0b2f6b; }
