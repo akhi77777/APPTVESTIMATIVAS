@@ -45,7 +45,7 @@ html, body {
 }
 .centro .nome {
   width: 100%; text-align: center; color: #fff; font-weight: 800; font-style: italic;
-  white-space: nowrap; overflow: hidden; letter-spacing: 0.5px;
+  white-space: nowrap; overflow: hidden; letter-spacing: 0.3px; padding: 0 3px; box-sizing: border-box;
   text-shadow: 0 2px 3px rgba(0, 30, 80, 0.45); text-transform: uppercase;
 }
 .centro .subtitulo {
