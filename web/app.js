@@ -41,6 +41,17 @@
     while (s.length < 5) s = '0' + s;
     return s;
   }
+  // Federal: cidade/UF onde saiu cada prêmio (posição 1 = 1º prêmio)
+  function locais(lista) {
+    var r = [];
+    (lista || []).forEach(function (g, i) {
+      var cid = limpa(g && g.municipio), uf = limpa(g && g.uf);
+      if (!cid && !uf) return;
+      var p = (parseInt(g.posicao, 10) || i + 1) - 1;
+      if (!r[p]) r[p] = (cid + (cid && uf ? '/' : '') + uf).toUpperCase();
+    });
+    return r;
+  }
   function numero(v) {
     if (typeof v === 'number') return v;
     var s = String(v || '0');
@@ -109,7 +120,8 @@
           return { desc: f.descricaoFaixa, ganh: f.numeroDeGanhadores | 0, valor: numero(f.valorPremio) };
         }),
         acumulado: !!j.acumulado,
-        estimativa: numero(j.valorEstimadoProximoConcurso)
+        estimativa: numero(j.valorEstimadoProximoConcurso),
+        locais: locais(j.listaMunicipioUFGanhadores)
       };
     },
     guidi: function (j) {
@@ -128,7 +140,8 @@
           return { desc: f.descricao, ganh: f.ganhadores | 0, valor: numero(f.valorPremio) };
         }),
         acumulado: !!j.acumulou,
-        estimativa: numero(j.valorEstimadoProximoConcurso)
+        estimativa: numero(j.valorEstimadoProximoConcurso),
+        locais: locais(j.localGanhadores)
       };
     }
   };
@@ -203,6 +216,10 @@
         if (!d) return;
         if (!melhor || d.concurso > melhor.concurso ||
             (d.concurso === melhor.concurso && rateioPendente(melhor) && !rateioPendente(d))) melhor = d;
+      });
+      // a cidade dos prêmios da Federal pode vir só em uma das fontes
+      if (melhor && !(melhor.locais && melhor.locais.length)) lista.forEach(function (d) {
+        if (d && d.concurso === melhor.concurso && d.locais && d.locais.length && !(melhor.locais && melhor.locais.length)) melhor.locais = d.locais;
       });
       return melhor;
     });
@@ -560,8 +577,9 @@
         div.style.color = lot.bola;
       }
       else if ((m = /^premio(\d+)$/.exec(tipo))) {
-        var fx = d.faixas[+m[1]];
-        texto(div, (lot.rotulos[+m[1]] || '') + (fx && fx.valor ? ':  ' + reais(fx.valor) : ''), s.h, 'forte');
+        var fx = d.faixas[+m[1]], onde = (d.locais || [])[+m[1]] || '', valor = fx && fx.valor ? reais(fx.valor) : '';
+        // cidade/UF onde saiu o prêmio no lugar de "1º PRÊMIO" (o número já aparece ao lado do bilhete)
+        texto(div, onde && valor ? onde + ':  ' + valor : (onde || valor), s.h, 'forte');
       }
       else if (tipo === 'estimativa') {
         texto(div, d.estimativa > 0 ? 'ESTIMATIVA PRÓXIMO: ' + reais(d.estimativa)
