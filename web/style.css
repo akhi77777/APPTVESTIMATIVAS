@@ -132,7 +132,8 @@ html, body {
 
 /* ---------- fundo animado (escolhido nas configurações) ---------- */
 .stage { z-index: 1; }
-.fundo { position: fixed; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; z-index: 0; pointer-events: none; }
+.fundo { position: fixed; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; z-index: 0; pointer-events: none;
+  -webkit-transition: opacity 1.5s; transition: opacity 1.5s; }
 .fundo > div { position: absolute; will-change: transform, opacity; }
 /* luzes suaves */
 .f-luz {

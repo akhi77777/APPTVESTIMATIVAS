@@ -70,8 +70,8 @@
       { tipo: 'opcao', id: 'logoCaixa', rotulo: 'Logo "loterias CAIXA"', valores: [true, false], textos: ['Mostrar', 'Esconder'] },
       { tipo: 'opcao', id: 'brilho', rotulo: 'Brilho nas acumuladas', valores: [true, false], textos: ['Ligado', 'Desligado'] },
       { tipo: 'opcao', id: 'reflexo', rotulo: 'Reflexo nos cards', valores: [true, false], textos: ['Ligado', 'Desligado'] },
-      { tipo: 'opcao', id: 'fundo', rotulo: 'Fundo animado', valores: ['luzes', 'bolhas', 'raios', 'respirar', 'reflexo', 'nenhum'],
-        textos: ['Luzes suaves', 'Bolinhas subindo', 'Raios girando', 'Azul pulsando', 'Reflexo passando', 'Parado'] },
+      { tipo: 'opcao', id: 'fundo', rotulo: 'Fundo animado', valores: ['luzes', 'bolhas', 'raios', 'respirar', 'reflexo', 'aleatorio', 'nenhum'],
+        textos: ['Luzes suaves', 'Bolinhas subindo', 'Raios girando', 'Azul pulsando', 'Reflexo passando', 'Aleatório (troca a cada 10 min)', 'Parado'] },
       { tipo: 'opcao', id: 'telaPreta', rotulo: 'Tela preta à noite', valores: HORARIOS, textos: HORARIOS.map(textoHorario) }
     ].concat(app && app.abrirSozinho ? [{ tipo: 'sozinho', id: 'sozinho', rotulo: 'Abrir sozinho ao ligar a TV' }] : []);
   }

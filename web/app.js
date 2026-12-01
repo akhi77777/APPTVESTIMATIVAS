@@ -488,9 +488,8 @@
     }
     return s + '</g></svg>';
   }
-  window.trocarFundo = function (tipo) {
-    if (!fundoEl) return;
-    tipo = tipo || 'luzes';
+  function desenharFundo(tipo) {
+    fundoAtual = tipo;
     fundoEl.innerHTML = '';
     var i, b, t, dur;
     if (tipo === 'luzes') for (i = 0; i < 3; i++) el('div', 'f-luz f-luz' + i, fundoEl);
@@ -505,7 +504,25 @@
     else if (tipo === 'raios') el('div', 'f-raios', fundoEl).innerHTML = svgRaios();
     else if (tipo === 'respirar') el('div', 'f-respira', fundoEl);
     else if (tipo === 'reflexo') el('div', 'f-reflexo', fundoEl);
+  }
+  // "Aleatório": sorteia um fundo e troca por outro a cada 10 minutos, apagando e acendendo devagar
+  var FUNDOS = ['luzes', 'bolhas', 'raios', 'respirar', 'reflexo'], fundoAtual = '', tFundo = null, vezFundo = 0;
+  window.trocarFundo = function (tipo) {
+    if (!fundoEl) return;
+    clearInterval(tFundo); tFundo = null;
+    var vez = ++vezFundo;
+    fundoEl.style.opacity = '1';
+    tipo = tipo || 'luzes';
+    if (tipo !== 'aleatorio') { desenharFundo(tipo); return; }
+    desenharFundo(FUNDOS[Math.floor(Math.random() * FUNDOS.length)]);
+    tFundo = setInterval(function () {
+      var opcoes = FUNDOS.filter(function (f) { return f !== fundoAtual; });
+      var novo = opcoes[Math.floor(Math.random() * opcoes.length)];
+      fundoEl.style.opacity = '0';
+      setTimeout(function () { if (vez !== vezFundo) return; desenharFundo(novo); fundoEl.style.opacity = '1'; }, 1600);
+    }, 10 * 60000);
   };
+
 
   function montar() {
     fundoEl = el('div', 'fundo', document.body);
