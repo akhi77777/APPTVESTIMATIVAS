@@ -12,7 +12,9 @@ android {
     compileSdk 34
 
     defaultConfig {
+        // Mantém o mesmo ID do app antigo: as TVs atualizam por cima, sem desinstalar
         applicationId 'br.com.camatti.loterias'
+        resValue "string", "app_name", "Painel Loterias"
         minSdk 21
         targetSdk 34
         versionCode numeroBuild
