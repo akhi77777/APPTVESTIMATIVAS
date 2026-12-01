@@ -69,6 +69,9 @@
       { tipo: 'fonte', id: 'fonteTitulos', rotulo: 'Fonte dos títulos' },
       { tipo: 'opcao', id: 'logoCaixa', rotulo: 'Logo "loterias CAIXA"', valores: [true, false], textos: ['Mostrar', 'Esconder'] },
       { tipo: 'opcao', id: 'brilho', rotulo: 'Brilho nas acumuladas', valores: [true, false], textos: ['Ligado', 'Desligado'] },
+      { tipo: 'opcao', id: 'reflexo', rotulo: 'Reflexo nos cards', valores: [true, false], textos: ['Ligado', 'Desligado'] },
+      { tipo: 'opcao', id: 'fundo', rotulo: 'Fundo animado', valores: ['luzes', 'bolhas', 'raios', 'respirar', 'reflexo', 'nenhum'],
+        textos: ['Luzes suaves', 'Bolinhas subindo', 'Raios girando', 'Azul pulsando', 'Reflexo passando', 'Parado'] },
       { tipo: 'opcao', id: 'telaPreta', rotulo: 'Tela preta à noite', valores: HORARIOS, textos: HORARIOS.map(textoHorario) }
     ].concat(app && app.abrirSozinho ? [{ tipo: 'sozinho', id: 'sozinho', rotulo: 'Abrir sozinho ao ligar a TV' }] : []);
   }
@@ -94,7 +97,7 @@
 
   function valorOpcao(it) {
     var atual = rascunho[it.id];
-    if (it.id === 'logoCaixa' || it.id === 'brilho') atual = atual !== false;
+    if (it.id === 'logoCaixa' || it.id === 'brilho' || it.id === 'reflexo') atual = atual !== false;
     for (var i = 0; i < it.valores.length; i++) if (JSON.stringify(it.valores[i]) === JSON.stringify(atual === undefined ? null : atual)) return i;
     return 0;
   }
@@ -121,6 +124,7 @@
     } else if (it.tipo === 'opcao') {
       var j = (valorOpcao(it) + passo + it.valores.length) % it.valores.length;
       rascunho[it.id] = it.valores[j];
+      if (it.id === 'fundo' && window.trocarFundo) window.trocarFundo(rascunho.fundo); // mostra na hora, atrás da tela
     }
     desenharValor(it);
   }
@@ -129,6 +133,13 @@
     if (!itens.length) return;
     foco = (n + itens.length) % itens.length;
     itens.forEach(function (it, i) { it.el.className = it.el.className.replace(/ foco/g, '') + (i === foco ? ' foco' : ''); });
+    // se a lista não couber na tela, rola até a linha escolhida
+    var cx = fundo && fundo.firstChild;
+    if (cx && cx.getBoundingClientRect) {
+      var r = itens[foco].el.getBoundingClientRect(), rc = cx.getBoundingClientRect();
+      if (r.bottom > rc.bottom - 8) cx.scrollTop += r.bottom - rc.bottom + 8;
+      else if (r.top < rc.top + 8) cx.scrollTop -= rc.top + 8 - r.top;
+    }
   }
 
   function lerCampos() {
@@ -184,6 +195,7 @@
     lerCampos();
     if (salvar || !salvo) gravar(salvar ? rascunho : cliente); // "Agora não" na 1ª vez: não pergunta de novo
     if (salvar) { location.reload(); return; }
+    if (window.trocarFundo) window.trocarFundo(cliente.fundo); // desfaz a prévia do fundo
     fundo.parentNode.removeChild(fundo);
     fundo = null; aberto = false;
     salvo = ler();

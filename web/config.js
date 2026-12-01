@@ -110,13 +110,13 @@ window.PAINEL_CONFIG = {
       linhas: ['concurso|data', 'proximo', 'dezenas', 'status', 'faixa0', 'faixa1', 'faixa2', 'flex', 'estimativa']
     },
     timemania: {
-      nome: 'timemania', cabecalho: '#fff300', corpo: '#dbd663', tituloCor: '#02a653', bola: '#00a83a', texto: '#2f6b00',
+      nome: 'timemania', cabecalho: '#fff300', corpo: '#dbd663', tituloCor: '#02a653', bola: '#00a83a', texto: '#2f6b00', brilho: '#00c853',
       rotulos: ['7 ACERTOS', '6 ACERTOS', '5 ACERTOS', '4 ACERTOS', '3 ACERTOS', 'TIME CORAÇÃO'],
       linhas: ['concurso|data', 'proximo', 'dezenas', 'status', 'time', 'faixa0', 'faixa1', 'faixa2',
                'faixa3', 'faixa4', 'faixa5', 'flex', 'estimativa']
     },
     supersete: {
-      nome: 'super sete', cabecalho: '#c2d929', corpo: '#aac85a', bola: '#7fae1c', texto: '#4b6b0c',
+      nome: 'super sete', cabecalho: '#c2d929', corpo: '#aac85a', bola: '#7fae1c', texto: '#4b6b0c', brilho: '#ffffff',
       rotulos: ['7 ACERTOS', '6 ACERTOS', '5 ACERTOS', '4 ACERTOS', '3 ACERTOS'],
       linhas: ['concurso|data', 'proximo', 'dezenas', 'status', 'faixa0', 'faixa1', 'faixa2', 'faixa3',
                'faixa4', 'flex', 'estimativa']
@@ -129,7 +129,7 @@ window.PAINEL_CONFIG = {
                'flex', 'estimativa']
     },
     diadesorte: {
-      nome: 'dia de sorte', cabecalho: '#f0cb3c', corpo: '#c6c16e', bola: '#cb852b', texto: '#7d6a12',
+      nome: 'dia de sorte', cabecalho: '#f0cb3c', corpo: '#c6c16e', bola: '#cb852b', texto: '#7d6a12', brilho: '#ff4d1a',
       rotulos: ['7 ACERTOS', '6 ACERTOS', '5 ACERTOS', '4 ACERTOS', 'MÊS DA SORTE'],
       linhas: ['concurso|data', 'proximo', 'dezenas', 'status', 'faixa0', 'faixa1', 'faixa2', 'faixa3',
                'mes', 'faixa4', 'flex', 'estimativa']
@@ -142,7 +142,7 @@ window.PAINEL_CONFIG = {
                'bilhete3', 'premio3', 'flex', 'bilhete4', 'premio4']
     },
     lotomania: {
-      nome: 'lotomania', cabecalho: '#f9951b', corpo: '#d9964f', bola: '#f78100', texto: '#9a5a12', colunas: 5,
+      nome: 'lotomania', cabecalho: '#f9951b', corpo: '#d9964f', bola: '#f78100', texto: '#9a5a12', brilho: '#ffffff', colunas: 5,
       rotulos: ['20 ACERTOS', '19 ACERTOS', '18 ACERTOS', '17 ACERTOS', '16 ACERTOS', '15 ACERTOS', '0 ACERTOS'],
       linhas: ['concurso|data', 'proximo', 'grade', 'status', 'faixa0', 'faixa1', 'faixa2', 'faixa3', 'faixa4',
                'faixa5', 'faixa6', 'flex', 'estimativa']

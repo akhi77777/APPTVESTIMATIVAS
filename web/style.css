@@ -84,12 +84,12 @@ html, body {
 .st-ganhou { color: #0a8a2a !important; }
 .st-pend { color: #8a6d00 !important; }
 
-/* loteria acumulada: luz que atravessa o card + borda dourada pulsando + "ACUMULOU!" pulsando */
+/* reflexo que passa por todos os cards */
 .brilho, .brilho-borda {
   position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 6px;
   pointer-events: none; display: none; z-index: 5;
 }
-.card.acumulada .brilho, .card.acumulada .brilho-borda { display: block; }
+.card.reflexo .brilho, .card.acumulada .brilho-borda { display: block; }
 .brilho { overflow: hidden; }
 .brilho-luz {
   position: absolute; top: -10%; bottom: -10%; left: 0; width: 40%;
@@ -109,8 +109,8 @@ html, body {
   40%  { transform: translateX(330%) skewX(-20deg); }
   100% { transform: translateX(330%) skewX(-20deg); }
 }
+/* acumulada: borda brilhante pulsando (a cor vem de cada loteria, ver "brilho" no config.js) */
 .brilho-borda {
-  box-shadow: inset 0 0 0 3px #ffd84d, inset 0 0 16px rgba(255, 216, 77, 0.75);
   -webkit-animation: pulsar 1.6s ease-in-out infinite alternate; animation: pulsar 1.6s ease-in-out infinite alternate;
   will-change: opacity;
 }
@@ -121,19 +121,68 @@ html, body {
 }
 @-webkit-keyframes pulsarTexto { from { -webkit-transform: scale(1); } to { -webkit-transform: scale(1.12); } }
 @keyframes pulsarTexto { from { transform: scale(1); } to { transform: scale(1.12); } }
-/* estimativa da acumulada: moldura dourada piscando em volta do valor */
-.slot.estim-ouro {
-  z-index: 6;
+/* acumulada: moldura piscando em volta da estimativa */
+.estim-glow {
+  position: absolute; display: none; z-index: 6; pointer-events: none;
   -webkit-animation: piscarOuro 0.9s ease-in-out infinite alternate; animation: piscarOuro 0.9s ease-in-out infinite alternate;
+  will-change: opacity;
 }
-@-webkit-keyframes piscarOuro {
-  from { box-shadow: 0 0 0 2px rgba(255, 200, 40, 0.35), 0 0 4px 1px rgba(255, 200, 40, 0.2); }
-  to   { box-shadow: 0 0 0 3px #ffe066, 0 0 10px 4px #ffd84d, 0 0 22px 8px rgba(255, 190, 30, 0.85); }
+@-webkit-keyframes piscarOuro { from { opacity: 0.15; } to { opacity: 1; } }
+@keyframes piscarOuro { from { opacity: 0.15; } to { opacity: 1; } }
+
+/* ---------- fundo animado (escolhido nas configurações) ---------- */
+.stage { z-index: 1; }
+.fundo { position: fixed; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; z-index: 0; pointer-events: none; }
+.fundo > div { position: absolute; will-change: transform, opacity; }
+/* luzes suaves */
+.f-luz {
+  width: 80vmax; height: 80vmax; margin: -40vmax 0 0 -40vmax; border-radius: 50%;
+  background: radial-gradient(circle, rgba(110, 215, 255, 0.45) 0%, rgba(110, 215, 255, 0.14) 40%, rgba(110, 215, 255, 0) 70%);
 }
-@keyframes piscarOuro {
-  from { box-shadow: 0 0 0 2px rgba(255, 200, 40, 0.35), 0 0 4px 1px rgba(255, 200, 40, 0.2); }
-  to   { box-shadow: 0 0 0 3px #ffe066, 0 0 10px 4px #ffd84d, 0 0 22px 8px rgba(255, 190, 30, 0.85); }
+.f-luz0 { left: 15%; top: 20%; -webkit-animation: vagar0 23s ease-in-out infinite alternate; animation: vagar0 23s ease-in-out infinite alternate; }
+.f-luz1 { left: 85%; top: 80%; -webkit-animation: vagar1 31s ease-in-out infinite alternate; animation: vagar1 31s ease-in-out infinite alternate; }
+.f-luz2 { left: 60%; top: 10%; -webkit-animation: vagar2 37s ease-in-out infinite alternate; animation: vagar2 37s ease-in-out infinite alternate;
+  background: radial-gradient(circle, rgba(190, 170, 255, 0.35) 0%, rgba(190, 170, 255, 0.10) 40%, rgba(190, 170, 255, 0) 70%); }
+@-webkit-keyframes vagar0 { 0% { -webkit-transform: translate(0, 0); } 50% { -webkit-transform: translate(40vw, 35vh); } 100% { -webkit-transform: translate(10vw, 60vh); } }
+@keyframes vagar0 { 0% { transform: translate(0, 0); } 50% { transform: translate(40vw, 35vh); } 100% { transform: translate(10vw, 60vh); } }
+@-webkit-keyframes vagar1 { 0% { -webkit-transform: translate(0, 0); } 50% { -webkit-transform: translate(-45vw, -20vh); } 100% { -webkit-transform: translate(-15vw, -60vh); } }
+@keyframes vagar1 { 0% { transform: translate(0, 0); } 50% { transform: translate(-45vw, -20vh); } 100% { transform: translate(-15vw, -60vh); } }
+@-webkit-keyframes vagar2 { 0% { -webkit-transform: translate(0, 0); } 50% { -webkit-transform: translate(-35vw, 45vh); } 100% { -webkit-transform: translate(20vw, 70vh); } }
+@keyframes vagar2 { 0% { transform: translate(0, 0); } 50% { transform: translate(-35vw, 45vh); } 100% { transform: translate(20vw, 70vh); } }
+/* bolinhas subindo */
+.f-bola {
+  bottom: -14vh; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.14) 30%, rgba(255,255,255,0.05) 62%, rgba(255,255,255,0) 71%);
+  -webkit-animation: subir 20s linear infinite; animation: subir 20s linear infinite;
 }
+@-webkit-keyframes subir { from { -webkit-transform: translateY(0); } to { -webkit-transform: translateY(-130vh); } }
+@keyframes subir { from { transform: translateY(0); } to { transform: translateY(-130vh); } }
+/* raios girando */
+.f-raios {
+  left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax;
+  -webkit-animation: girar 90s linear infinite; animation: girar 90s linear infinite;
+}
+.f-raios svg { width: 100%; height: 100%; display: block; }
+@-webkit-keyframes girar { from { -webkit-transform: rotate(0deg); } to { -webkit-transform: rotate(360deg); } }
+@keyframes girar { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+/* azul pulsando */
+.f-respira {
+  left: 0; top: 0; right: 0; bottom: 0;
+  background: radial-gradient(ellipse at 50% 45%, rgba(80, 205, 255, 0.6) 0%, rgba(80, 205, 255, 0.18) 45%, rgba(80, 205, 255, 0) 75%);
+  -webkit-animation: respirar 5s ease-in-out infinite alternate; animation: respirar 5s ease-in-out infinite alternate;
+}
+@-webkit-keyframes respirar { from { opacity: 0; } to { opacity: 1; } }
+@keyframes respirar { from { opacity: 0; } to { opacity: 1; } }
+/* reflexo passando no fundo */
+.f-reflexo {
+  top: -20%; bottom: -20%; left: 0; width: 35vw;
+  background: -webkit-linear-gradient(left, rgba(255,255,255,0) 0%, rgba(255,255,255,0.10) 40%, rgba(255,255,255,0.30) 50%, rgba(255,255,255,0.10) 60%, rgba(255,255,255,0) 100%);
+  background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.10) 40%, rgba(255,255,255,0.30) 50%, rgba(255,255,255,0.10) 60%, rgba(255,255,255,0) 100%);
+  -webkit-transform: translateX(-60vw) skewX(-20deg); transform: translateX(-60vw) skewX(-20deg);
+  -webkit-animation: reflexoFundo 11s ease-in-out infinite; animation: reflexoFundo 11s ease-in-out infinite;
+}
+@-webkit-keyframes reflexoFundo { 0% { -webkit-transform: translateX(-60vw) skewX(-20deg); } 45% { -webkit-transform: translateX(130vw) skewX(-20deg); } 100% { -webkit-transform: translateX(130vw) skewX(-20deg); } }
+@keyframes reflexoFundo { 0% { transform: translateX(-60vw) skewX(-20deg); } 45% { transform: translateX(130vw) skewX(-20deg); } 100% { transform: translateX(130vw) skewX(-20deg); } }
 
 /* bolinhas */
 .slot .bolas {
@@ -163,7 +212,7 @@ html, body {
   position: fixed; left: 50%; bottom: 11%; -webkit-transform: translateX(-50%); transform: translateX(-50%);
   background: rgba(0,0,0,0.75); color: #fff; padding: 14px 28px; border-radius: 30px;
   font: 700 22px Arial, sans-serif; opacity: 0; -webkit-transition: opacity .4s; transition: opacity .4s;
-  pointer-events: none;
+  pointer-events: none; z-index: 20;
 }
 
 /* Configurações na TV (controle remoto) */
@@ -178,19 +227,19 @@ html, body {
   width: 64vw; max-height: 94vh; overflow: hidden; border-radius: 2vh; background: #0b2f6b;
   box-shadow: 0 1vh 5vh rgba(0, 0, 0, 0.5); padding: 2.6vh 3vw 2vh;
 }
-.cfg-titulo { font-size: 3.6vh; font-weight: 800; margin-bottom: 0.4vh; }
-.cfg-sub { font-size: 2vh; opacity: 0.75; margin-bottom: 1.6vh; }
+.cfg-titulo { font-size: 3.3vh; font-weight: 800; margin-bottom: 0.3vh; }
+.cfg-sub { font-size: 1.9vh; opacity: 0.75; margin-bottom: 1vh; }
 .cfg-linha {
   display: -webkit-box; display: -webkit-flex; display: flex;
   -webkit-align-items: center; align-items: center;
-  padding: 0.9vh 1.2vw; border-radius: 1.2vh; margin-bottom: 0.6vh; border: 0.3vh solid transparent;
-  font-size: 2.4vh;
+  padding: 0.5vh 1.2vw; border-radius: 1.2vh; margin-bottom: 0.3vh; border: 0.3vh solid transparent;
+  font-size: 2.2vh;
 }
 .cfg-linha.foco { background: rgba(255, 255, 255, 0.12); border-color: #ffd200; }
 .cfg-rotulo { width: 34%; font-weight: 700; }
 .cfg-valor { -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; text-align: center; white-space: nowrap; overflow: hidden; }
 .cfg-valor input {
-  width: 100%; box-sizing: border-box; font-size: 2.4vh; padding: 0.8vh 1vw; border-radius: 0.8vh;
+  width: 100%; box-sizing: border-box; font-size: 2.2vh; padding: 0.5vh 1vw; border-radius: 0.8vh;
   border: 0; background: #fff; color: #0b2f6b; font-weight: 700; text-align: center;
 }
 .cfg-seta { width: 3vw; text-align: center; color: #ffd200; font-weight: 800; opacity: 0.35; }
@@ -205,7 +254,7 @@ html, body {
 }
 .cfg-botao.foco { background: #ffd200; color: #0b2f6b; }
 .cfg-dica { margin-top: 1.4vh; font-size: 1.8vh; opacity: 0.65; text-align: center; }
-.cfg-amostra { font-size: 2.8vh; }
+.cfg-amostra { font-size: 2.5vh; }
 
 /* aviso de atualização do app (rodapé) */
 .atualiz {

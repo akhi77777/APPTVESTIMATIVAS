@@ -266,6 +266,10 @@
     r = Math.round(r + (255 - r) * f); g = Math.round(g + (255 - g) * f); b = Math.round(b + (255 - b) * f);
     return 'rgb(' + r + ',' + g + ',' + b + ')';
   }
+  function rgba(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
   function trevoSvg(cor) {
     return '<svg viewBox="0 0 24 24" width="22" height="22"><g fill="' + cor + '">' +
       '<circle cx="8" cy="8" r="5"/><circle cx="16" cy="8" r="5"/><circle cx="8" cy="16" r="5"/>' +
@@ -273,13 +277,23 @@
   }
 
   function novaBarra(card, lot, tipo, x, y, w, h) {
+    var raio = (h >= 40 ? 10 : h >= 25 ? 8 : h / 2) + 'px', glow = null;
+    if (tipo === 'estimativa') { // moldura que pisca em volta do valor quando a loteria acumula
+      glow = el('div', 'estim-glow', stage);
+      glow.style.left = x + 'px'; glow.style.top = y + 'px';
+      glow.style.width = w + 'px'; glow.style.height = h + 'px';
+      glow.style.borderRadius = raio;
+      var c = lot.brilho || '#ffd84d';
+      glow.style.boxShadow = '0 0 0 3px ' + c + ', 0 0 10px 4px ' + c + ', 0 0 22px 8px ' + rgba(c, 0.85);
+    }
     var div = el('div', 'slot', stage);
     div.style.left = x + 'px'; div.style.top = y + 'px';
     div.style.width = w + 'px'; div.style.height = h + 'px';
-    div.style.borderRadius = (h >= 40 ? 10 : h >= 25 ? 8 : h / 2) + 'px';
+    div.style.borderRadius = raio;
     div.style.color = lot.texto;
-    card.slots.push({ tipo: tipo, el: div, w: w, h: h });
+    card.slots.push({ tipo: tipo, el: div, w: w, h: h, glow: glow });
   }
+
 
   function montarCard(lot, x, y, w, h) {
     var card = { lot: lot, slots: [] };
@@ -341,7 +355,9 @@
     });
     // brilho das loterias acumuladas: uma luz que passa pelo card + borda dourada pulsando
     card.box = box;
-    el('div', 'brilho-borda', box);
+    var cor = lot.brilho || '#ffd84d'; // cor do brilho da acumulada (loterias amarelas usam outra cor)
+    var borda = el('div', 'brilho-borda', box);
+    borda.style.boxShadow = 'inset 0 0 0 3px ' + cor + ', inset 0 0 16px ' + rgba(cor, 0.75);
     var luz = el('div', 'brilho-luz', el('div', 'brilho', box));
     var atraso = (-(nCards++ * 1.3) % 7).toFixed(1) + 's'; // cada card brilha num momento diferente
     luz.style.webkitAnimationDelay = atraso; luz.style.animationDelay = atraso;
@@ -458,7 +474,42 @@
     });
   }
 
+  /* ---------- fundo animado (escolhido nas configurações) ---------- */
+  var fundoEl = null;
+  function sorteio(i) { var x = Math.sin(i * 12.9898 + 1) * 43758.5453; return x - Math.floor(x); } // sempre igual
+  function svgRaios() {
+    var s = '<svg viewBox="-100 -100 200 200" preserveAspectRatio="none"><defs><radialGradient id="gr">' +
+      '<stop offset="0" stop-color="#fff" stop-opacity="0.22"/><stop offset="0.6" stop-color="#fff" stop-opacity="0.06"/>' +
+      '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><g fill="url(#gr)">';
+    for (var i = 0; i < 18; i++) {
+      var a1 = i * 20 * Math.PI / 180, a2 = (i * 20 + 9) * Math.PI / 180;
+      s += '<path d="M0 0L' + (100 * Math.cos(a1)).toFixed(1) + ' ' + (100 * Math.sin(a1)).toFixed(1) +
+        'L' + (100 * Math.cos(a2)).toFixed(1) + ' ' + (100 * Math.sin(a2)).toFixed(1) + 'Z"/>';
+    }
+    return s + '</g></svg>';
+  }
+  window.trocarFundo = function (tipo) {
+    if (!fundoEl) return;
+    tipo = tipo || 'luzes';
+    fundoEl.innerHTML = '';
+    var i, b, t, dur;
+    if (tipo === 'luzes') for (i = 0; i < 3; i++) el('div', 'f-luz f-luz' + i, fundoEl);
+    else if (tipo === 'bolhas') for (i = 0; i < 16; i++) {
+      b = el('div', 'f-bola', fundoEl);
+      t = 4 + sorteio(i) * 8; dur = 16 + sorteio(i + 50) * 18;
+      b.style.width = t + 'vh'; b.style.height = t + 'vh';
+      b.style.left = (sorteio(i + 99) * 96) + '%';
+      b.style.webkitAnimationDuration = b.style.animationDuration = dur.toFixed(1) + 's';
+      b.style.webkitAnimationDelay = b.style.animationDelay = (-sorteio(i + 7) * dur).toFixed(1) + 's';
+    }
+    else if (tipo === 'raios') el('div', 'f-raios', fundoEl).innerHTML = svgRaios();
+    else if (tipo === 'respirar') el('div', 'f-respira', fundoEl);
+    else if (tipo === 'reflexo') el('div', 'f-reflexo', fundoEl);
+  };
+
   function montar() {
+    fundoEl = el('div', 'fundo', document.body);
+    window.trocarFundo(CLIENTE.fundo);
     stage = el('div', 'stage', document.body);
     var g = CFG.grade, cols = CFG.colunas;
     var cw = (W - 2 * g.margem - (cols.length - 1) * g.espaco) / cols.length;
@@ -554,7 +605,7 @@
   function desenhar(lotId) {
     var card = cards[lotId], lot = card.lot, d = cache[lotId] && cache[lotId].d;
     var brilha = !!(d && d.acumulado && !rateioPendente(d) && CLIENTE.brilho !== false);
-    card.box.className = 'card' + (brilha ? ' acumulada' : '');
+    card.box.className = 'card' + (brilha ? ' acumulada' : '') + (CLIENTE.reflexo !== false ? ' reflexo' : '');
     card.slots.forEach(function (s) {
       var div = s.el, tipo = s.tipo, m;
       div.className = 'slot';
@@ -593,7 +644,7 @@
       else if (tipo === 'estimativa') {
         texto(div, d.estimativa > 0 ? 'ESTIMATIVA PRÓXIMO: ' + reais(d.estimativa)
           : 'PRÓXIMO SORTEIO: ' + (d.proxData ? dataCurta(d.proxData) : 'CONCURSO ' + (d.concurso + 1)), s.h, 'forte');
-        if (brilha && d.estimativa > 0) div.className = 'slot estim-ouro'; // acumulada: moldura dourada piscando
+        if (s.glow) s.glow.style.display = brilha && d.estimativa > 0 ? 'block' : 'none'; // acumulada: moldura piscando
       }
       else if (tipo.indexOf('texto:') === 0) texto(div, tipo.substr(6), s.h, 'forte');
 
