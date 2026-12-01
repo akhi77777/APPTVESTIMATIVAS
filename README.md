@@ -43,6 +43,7 @@ Na **primeira vez** que o app abre, as Configurações aparecem sozinhas. Dá pa
 - **Fonte do nome**, **fonte da tabela** e **fonte dos títulos** (24 opções do Google Fonts)
 - **Logo "loterias CAIXA"**: mostrar ou esconder
 - **Tela preta à noite**: desligada, ou das 19h/20h/21h/22h/23h até de manhã
+- Botão **Procurar atualização**: confere na hora se há painel ou app novo (e mostra a versão instalada)
 
 Use ▲▼ para escolher a linha, ◀▶ para mudar e OK para digitar (abre o teclado da TV).
 Tudo fica guardado na própria TV. As fontes são baixadas uma vez e funcionam sem internet.
@@ -58,7 +59,7 @@ Tudo fica guardado na própria TV. As fontes são baixadas uma vez e funcionam s
    ```
    https://github.com/akhi77777/APPTVRESULTADOS/releases/latest/download/painel-loterias.apk
    ```
-4. O app **Painel Loterias** aparece na tela inicial da TV.
+4. O app **Painel de Resultados de Loterias** aparece na tela inicial da TV.
 
 **Abrir sozinho ao ligar a TV:** no Android 9 ou mais antigo já funciona. No Android 10 ou
 mais novo, ative **"Sobrepor a outros apps"** para o Painel Loterias em
