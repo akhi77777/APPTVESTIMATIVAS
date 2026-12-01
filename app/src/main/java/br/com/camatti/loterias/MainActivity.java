@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.provider.Settings;
 import android.view.inputmethod.InputMethodManager;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
@@ -213,6 +214,29 @@ public class MainActivity extends Activity {
                 }
             });
             return true;
+        }
+
+        /** O app pode abrir sozinho quando a TV liga? (Android 10+ exige "sobrepor a outros apps") */
+        @JavascriptInterface
+        public boolean abrirSozinho() {
+            return Build.VERSION.SDK_INT < 29 || Settings.canDrawOverlays(MainActivity.this);
+        }
+
+        /** Abre a tela do Android onde se liga "sobrepor a outros apps" para este app. */
+        @JavascriptInterface
+        public String liberarAbrirSozinho() {
+            if (abrirSozinho()) return "ok";
+            Intent[] tentativas = {
+                new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())),
+                new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+            };
+            for (Intent i : tentativas) {
+                try {
+                    startActivity(i);
+                    return "aberto";
+                } catch (Exception e) { /* tenta a próxima */ }
+            }
+            return "semOpcao";
         }
     }
 
@@ -498,6 +522,7 @@ public class MainActivity extends Activity {
         if (web != null) {
             web.onResume();
             web.resumeTimers();
+            web.evaluateJavascript("window.aoVoltarAoApp && window.aoVoltarAoApp();", null);
         }
     }
 
