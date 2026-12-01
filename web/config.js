@@ -27,12 +27,39 @@
  */
 window.PAINEL_CONFIG = {
 
+  // Personalização PADRÃO. Cada lotérica muda isso na própria TV:
+  // segure o botão OK do controle por 2 segundos (ou aperte MENU) para abrir as Configurações.
+  cliente: {
+    nome: 'SUA LOTÉRICA',       // use | para quebrar em 2 linhas: 'SUA|LOTÉRICA'
+    subtitulo: '',              // linha pequena opcional (ex.: telefone)
+    logoCaixa: true,            // mostra o logo "loterias CAIXA" embaixo do nome
+    fonte: 'Roboto Condensed',  // fonte da tabela (qualquer fonte do Google Fonts)
+    fonteTitulos: 'Roboto',     // fonte dos títulos dos cards
+    fonteNome: 'Roboto'         // fonte do nome no centro
+  },
+
+  // Fontes que aparecem para escolher nas Configurações da TV (todas do Google Fonts)
+  fontesDisponiveis: ['Roboto Condensed', 'Roboto', 'Oswald', 'Barlow Condensed', 'Bebas Neue', 'Anton',
+    'Montserrat', 'Poppins', 'Archivo Narrow', 'Fira Sans Condensed', 'Saira Condensed', 'Rajdhani', 'Teko',
+    'Exo 2', 'Ubuntu Condensed', 'Open Sans', 'Lato', 'Nunito', 'Raleway', 'Russo One', 'Kanit',
+    'Titillium Web', 'Alfa Slab One', 'Righteous'],
+
   // Fontes de dados, na ordem de preferência. O app consulta todas e
   // usa a que tiver o concurso MAIS RECENTE (se empatar, vale a primeira).
+  // {id} = loteria, {n} = número do concurso (usado quando um resultado está atrasado)
   fontes: [
-    { nome: 'Caixa', tipo: 'caixa', url: 'https://servicebus2.caixa.gov.br/portaldeloterias/api/{id}' },
-    { nome: 'API pública', tipo: 'guidi', url: 'https://loteriascaixa-api.herokuapp.com/api/{id}/latest' }
+    { nome: 'Caixa', tipo: 'caixa', url: 'https://servicebus2.caixa.gov.br/portaldeloterias/api/{id}',
+      urlConcurso: 'https://servicebus2.caixa.gov.br/portaldeloterias/api/{id}/{n}' },
+    { nome: 'API pública', tipo: 'guidi', url: 'https://loteriascaixa-api.herokuapp.com/api/{id}/latest',
+      urlConcurso: 'https://loteriascaixa-api.herokuapp.com/api/{id}/{n}' }
   ],
+
+  // Resultado atrasado: se o sorteio já passou e o concurso novo não apareceu,
+  // o app procura o concurso pelo número em todas as fontes a cada 3 min e
+  // mostra "AGUARDANDO RESULTADO" no card. Horário típico dos sorteios:
+  horarioSorteio: { domingo: '11:00', semana: '21:00' },
+  atrasoMin: 60,        // minutos após o sorteio para considerar "atrasado"
+  atrasoMaxHoras: 72,   // depois disso, volta ao ritmo normal (ex.: sorteio adiado)
 
   // Frequência de atualização dos resultados (minutos)
   intervaloNormalMin: 15,
@@ -57,7 +84,7 @@ window.PAINEL_CONFIG = {
   protecaoTela: {
     deslocamentoPx: 3,      // move o painel inteiro até 3 px...
     intervaloMin: 4,        // ...a cada 4 minutos (imperceptível)
-    // Tela preta fora do expediente (os resultados continuam atualizando).
+    // Tela preta fora do expediente (os resultados continuam atualizando). A lotérica também escolhe isso nas Configurações da TV.
     // Para ativar, troque null por algo como { de: '20:00', ate: '07:30' }
     telaPretaHorario: null
   },
