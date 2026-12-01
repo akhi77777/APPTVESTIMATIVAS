@@ -331,14 +331,11 @@
     c.style.left = x + 'px'; c.style.top = y + 'px'; c.style.width = w + 'px'; c.style.height = h + 'px';
     var linhas = String(CLIENTE.nome || '').split(/\n|\|/);
     var temSub = !!CLIENTE.subtitulo, temCaixa = CLIENTE.logoCaixa !== false;
-    var hNome = temCaixa ? (temSub ? 34 : 42) : (temSub ? 52 : h - 6);
-    nomeCentro = { el: el('div', 'nome', c), h: hNome, linhas: linhas };
+    var sozinho = linhas.length === 1 && !temSub; // só a 1ª linha: o nome ganha o maior espaço possível
+    var hNome = temCaixa ? (temSub ? 34 : (sozinho ? 50 : 42)) : (temSub ? 52 : h - 4);
+    nomeCentro = { el: el('div', 'nome', c), h: hNome, linhas: linhas, sozinho: sozinho };
     if (CLIENTE.corNome) nomeCentro.el.style.color = CLIENTE.corNome;
     nomeCentro.el.style.height = hNome + 'px';
-    linhas.forEach(function (t, i) {
-      if (i) el('br', null, nomeCentro.el);
-      nomeCentro.el.appendChild(document.createTextNode(t));
-    });
     if (temSub) {
       var sub = el('div', 'subtitulo', c);
       sub.appendChild(document.createTextNode(CLIENTE.subtitulo));
@@ -353,14 +350,41 @@
     }
     ajustarNome();
   }
+  function escreverNome(linhas) {
+    var e = nomeCentro.el;
+    e.innerHTML = '';
+    linhas.forEach(function (t, i) {
+      if (i) el('br', null, e);
+      e.appendChild(document.createTextNode(t));
+    });
+    e.style.lineHeight = (nomeCentro.h / linhas.length) + 'px';
+  }
+  // maior tamanho de letra que cabe na largura e na altura do espaço do nome
+  function maiorLetra(linhas) {
+    var e = nomeCentro.el;
+    escreverNome(linhas);
+    var cabe = function (t) {
+      e.style.fontSize = t + 'px';
+      return e.scrollWidth <= e.clientWidth + 0.5 && e.scrollHeight <= e.clientHeight + 0.5;
+    };
+    var min = 6, max = Math.floor(nomeCentro.h / linhas.length * 1.05);
+    while (max - min > 0.5) { var meio = (min + max) / 2; if (cabe(meio)) min = meio; else max = meio; }
+    return Math.floor(min * 2) / 2;
+  }
   function ajustarNome() {
     if (!nomeCentro) return;
-    var e = nomeCentro.el, n = nomeCentro.linhas.length;
-    var tam = Math.floor(nomeCentro.h / n * 0.86), guarda = 0;
-    e.style.fontSize = tam + 'px'; e.style.lineHeight = (nomeCentro.h / n) + 'px';
-    while ((e.scrollWidth > e.clientWidth + 0.5 || e.scrollHeight > e.clientHeight + 0.5) && tam > 8 && guarda++ < 60) {
-      tam -= 1; e.style.fontSize = tam + 'px';
+    var linhas = nomeCentro.linhas, melhor = linhas, tam = maiorLetra(linhas);
+    // só a 1ª linha preenchida: se quebrar em 2 linhas deixar a letra maior, quebra sozinho
+    var texto = linhas[0] || '', meio = texto.length / 2, corte = -1;
+    if (nomeCentro.sozinho) {
+      for (var i = 0; i < texto.length; i++) if (texto.charAt(i) === ' ' && (corte < 0 || Math.abs(i - meio) < Math.abs(corte - meio))) corte = i;
+      if (corte > 0) {
+        var duas = [texto.slice(0, corte), texto.slice(corte + 1)], t2 = maiorLetra(duas);
+        if (t2 > tam * 1.08) { melhor = duas; tam = t2; }
+      }
     }
+    escreverNome(melhor);
+    nomeCentro.el.style.fontSize = tam + 'px';
   }
 
   /* ---------- fontes personalizadas (Google Fonts, guardadas na TV) ---------- */
@@ -516,7 +540,7 @@
         if (atrasado(d)) {
           texto(div, 'CONCURSO ' + (d.concurso + 1) + ': AGUARDANDO RESULTADO', s.h, 'forte');
           div.className = 'slot st-pend';
-        } else texto(div, d.proxData ? 'PRÓXIMO: ' + dataCurta(d.proxData) : '', s.h);
+        } else texto(div, 'PRÓXIMO: ' + (d.proxData ? dataCurta(d.proxData) : 'CONCURSO ' + (d.concurso + 1)), s.h);
       }
       else if (tipo === 'dezenas') bolas(div, d.dezenas, s.w, s.h, lot.bola);
       else if (tipo === 'dezenas2') bolas(div, d.dezenas2, s.w, s.h, lot.bola);
@@ -541,7 +565,7 @@
       }
       else if (tipo === 'estimativa') {
         texto(div, d.estimativa > 0 ? 'ESTIMATIVA PRÓXIMO: ' + reais(d.estimativa)
-          : (d.proxData ? 'PRÓXIMO SORTEIO: ' + dataCurta(d.proxData) : ''), s.h, 'forte');
+          : 'PRÓXIMO SORTEIO: ' + (d.proxData ? dataCurta(d.proxData) : 'CONCURSO ' + (d.concurso + 1)), s.h, 'forte');
       }
       else if (tipo.indexOf('texto:') === 0) texto(div, tipo.substr(6), s.h, 'forte');
 
