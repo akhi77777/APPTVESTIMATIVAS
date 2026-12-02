@@ -45,21 +45,21 @@ jobs:
         run: gradle :app:assembleRelease --no-daemon --stacktrace
 
       - name: Renomear APK
-        run: cp app/build/outputs/apk/release/app-release.apk painel-loterias.apk
+        run: cp app/build/outputs/apk/release/app-release.apk painel-estimativas.apk
 
       - name: Guardar APK (aba Actions)
         uses: actions/upload-artifact@v4
         with:
-          name: painel-loterias-apk
-          path: painel-loterias.apk
+          name: painel-estimativas-apk
+          path: painel-estimativas.apk
 
       - name: Publicar na página de Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Painel Loterias v1.0.${{ github.run_number }}
+          name: Painel de Estimativas v1.0.${{ github.run_number }}
           body: |
             Link fixo para instalar na TV (app Downloader):
-            https://github.com/${{ github.repository }}/releases/latest/download/painel-loterias.apk
-          files: painel-loterias.apk
+            https://github.com/${{ github.repository }}/releases/latest/download/painel-estimativas.apk
+          files: painel-estimativas.apk
           make_latest: true

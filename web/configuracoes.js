@@ -9,7 +9,7 @@
 
   var CFG = window.PAINEL_CONFIG;
   var app = window.AppTV || null;
-  var KEY = 'painel_cliente_v1';
+  var KEY = 'estimativas_cliente_v1';
 
   // avisa o Android que a página abriu sem erro (usado na atualização automática)
   try { if (app && app.painelOk) app.painelOk(); } catch (e) {}
@@ -65,11 +65,13 @@
       { tipo: 'texto', id: 'nome2', rotulo: '2ª linha do nome (opcional)', valor: partes.slice(1).join(' ') },
       { tipo: 'texto', id: 'subtitulo', rotulo: 'Linha pequena (opcional)', valor: rascunho.subtitulo || '' },
       { tipo: 'fonte', id: 'fonteNome', rotulo: 'Fonte do nome' },
-      { tipo: 'fonte', id: 'fonte', rotulo: 'Fonte da tabela' },
-      { tipo: 'fonte', id: 'fonteTitulos', rotulo: 'Fonte dos títulos' },
+      { tipo: 'fonte', id: 'fonte', rotulo: 'Fonte dos valores' },
+      { tipo: 'fonte', id: 'fonteTitulos', rotulo: 'Fonte dos jogos' },
       { tipo: 'opcao', id: 'logoCaixa', rotulo: 'Logo "loterias CAIXA"', valores: [true, false], textos: ['Mostrar', 'Esconder'] },
-      { tipo: 'opcao', id: 'brilho', rotulo: 'Brilho nas acumuladas', valores: [true, false], textos: ['Ligado', 'Desligado'] },
+      { tipo: 'opcao', id: 'brilho', rotulo: 'Brilho nos valores', valores: ['todos', 'acumuladas', false],
+        textos: ['Em todos os jogos', 'Só nas acumuladas', 'Desligado'] },
       { tipo: 'opcao', id: 'reflexo', rotulo: 'Reflexo nos cards', valores: [true, false], textos: ['Ligado', 'Desligado'] },
+      { tipo: 'opcao', id: 'contagem', rotulo: 'Valores rolando', valores: [true, false], textos: ['Ligado', 'Desligado'] },
       { tipo: 'opcao', id: 'fundo', rotulo: 'Fundo animado', valores: ['luzes', 'bolhas', 'raios', 'respirar', 'reflexo', 'aleatorio', 'nenhum'],
         textos: ['Luzes suaves', 'Bolinhas subindo', 'Raios girando', 'Azul pulsando', 'Reflexo passando', 'Aleatório (troca a cada 10 min)', 'Parado'] },
       { tipo: 'opcao', id: 'telaPreta', rotulo: 'Tela preta à noite', valores: HORARIOS, textos: HORARIOS.map(textoHorario) }
@@ -97,7 +99,8 @@
 
   function valorOpcao(it) {
     var atual = rascunho[it.id];
-    if (it.id === 'logoCaixa' || it.id === 'brilho' || it.id === 'reflexo') atual = atual !== false;
+    if (it.id === 'logoCaixa' || it.id === 'reflexo' || it.id === 'contagem') atual = atual !== false;
+    if (it.id === 'brilho') atual = (atual === false || atual === 'acumuladas') ? atual : 'todos';
     for (var i = 0; i < it.valores.length; i++) if (JSON.stringify(it.valores[i]) === JSON.stringify(atual === undefined ? null : atual)) return i;
     return 0;
   }

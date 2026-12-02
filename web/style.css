@@ -1,134 +1,107 @@
 html, body {
   margin: 0; padding: 0; width: 100%; height: 100%;
   overflow: hidden; cursor: none;
-  background: #0243a1;
-  background: radial-gradient(ellipse at 50% 45%, #0a8fe8 0%, #0466cc 45%, #0243a1 100%);
+  background: #0a2a9a;
+  background: radial-gradient(ellipse at 50% 40%, #1f55d6 0%, #0d35b0 45%, #07207a 100%);
 }
 .stage {
   position: absolute; left: 0; top: 0; width: 1366px; height: 768px;
   -webkit-transform-origin: 0 0; transform-origin: 0 0;
   font-family: 'Roboto Condensed', 'sans-serif-condensed', Roboto, 'Arial Narrow', Arial, sans-serif;
-  font-stretch: condensed;
 }
 
-/* cards (a "máscara") */
+/* cápsula de cada jogo (como na planilha) */
 .card {
-  position: absolute; overflow: hidden; border-radius: 6px;
-  box-shadow: 0 2px 6px rgba(0, 20, 60, 0.35);
+  position: absolute; overflow: hidden;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.28), inset 0 -3px 0 rgba(0,0,0,0.25), 0 4px 10px rgba(0, 10, 50, 0.45);
 }
-.cab { position: absolute; left: 0; top: 0; right: 0; height: 30px; overflow: hidden; }
-.aba {
-  position: absolute; left: -10px; top: 0; width: 52px; height: 30px;
-  -webkit-transform: skewX(-22deg); transform: skewX(-22deg);
+.vidro {
+  position: absolute;
+  background: -webkit-linear-gradient(top, rgba(255,255,255,0.30), rgba(255,255,255,0));
+  background: linear-gradient(to bottom, rgba(255,255,255,0.30), rgba(255,255,255,0));
 }
-.aba svg {
-  position: absolute; left: 17px; top: 4px;
-  -webkit-transform: skewX(22deg); transform: skewX(22deg);
+.jogo {
+  position: absolute; text-align: center; color: #fff; white-space: nowrap; overflow: visible;
+  font-family: 'Nunito', 'sans-serif', Arial, sans-serif; font-weight: 900; letter-spacing: -0.3px;
+  text-shadow: 0 2px 3px rgba(0,0,0,0.30);
 }
-.titulo {
-  position: absolute; left: 52px; top: 0; height: 30px; line-height: 30px;
-  font-size: 19px; font-weight: 800; letter-spacing: 0.3px; white-space: nowrap;
-  font-family: 'Roboto', 'sans-serif', Arial, sans-serif; font-stretch: normal;
+.aba, .pilula { position: absolute; background: #fff; box-shadow: inset 0 2px 5px rgba(0,0,0,0.16); }
+.aba { box-shadow: inset 0 2px 5px rgba(0,0,0,0.16); }
+.pilula { overflow: hidden; }
+.tag {
+  position: absolute; text-align: center; white-space: nowrap; overflow: visible; z-index: 2;
+  font-weight: 800; letter-spacing: 0.5px; color: #0b2b8c;
 }
-.rotulo {
-  position: absolute; text-align: center; font-size: 11px; font-weight: 800; letter-spacing: 1px;
-  text-shadow: 0 1px 1px rgba(0,0,0,0.25);
+.tag.hoje { color: #e3001b; -webkit-animation: pulsarHoje 1.2s ease-in-out infinite alternate; animation: pulsarHoje 1.2s ease-in-out infinite alternate;
+  -webkit-transform-origin: 50% 50%; transform-origin: 50% 50%; }
+.tag.amanha { color: #0b2b8c; }
+.tag.dia { color: #222; }
+.tag.pend { color: #a07400; }
+@-webkit-keyframes pulsarHoje { from { -webkit-transform: scale(0.94); opacity: 0.85; } to { -webkit-transform: scale(1.04); opacity: 1; } }
+@keyframes pulsarHoje { from { transform: scale(0.94); opacity: 0.85; } to { transform: scale(1.04); opacity: 1; } }
+.valor {
+  position: absolute; left: 0; top: 0; right: 0; bottom: 0; text-align: center; white-space: nowrap;
+  color: #0d0d0d; font-weight: 800; letter-spacing: -0.5px;
+  -webkit-transform-origin: 50% 55%; transform-origin: 50% 55%;
 }
-.ordinal {
-  position: absolute; width: 42px; text-align: center; color: #fff;
-  font-size: 24px; font-weight: 800; text-shadow: 0 1px 2px rgba(0,0,0,0.3);
-}
-.centro {
-  position: absolute; display: -webkit-box; display: -webkit-flex; display: flex;
-  -webkit-flex-direction: column; flex-direction: column;
-  -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
-}
+.valor .rs { font-size: 0.62em; margin-right: 0.18em; font-weight: 700; }
+.valor.pend { color: #a07400; font-size: 34px !important; }
+.valor.pend .rs { display: none; }
+
+/* nome da lotérica, logo "loterias CAIXA" e data */
+.centro { position: absolute; }
 .centro .nome {
-  width: 100%; text-align: center; color: #fff; font-weight: 800; font-style: italic;
+  position: absolute; text-align: center; color: #fff; font-weight: 900;
   white-space: nowrap; overflow: hidden; letter-spacing: 0.3px; padding: 0 3px; box-sizing: border-box;
-  text-shadow: 0 2px 3px rgba(0, 30, 80, 0.45); text-transform: uppercase;
+  text-shadow: 0 2px 3px rgba(0, 20, 80, 0.5); text-transform: uppercase;
 }
 .centro .subtitulo {
-  height: 18px; line-height: 18px; color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap;
-  text-shadow: 0 1px 2px rgba(0, 30, 80, 0.45);
+  position: absolute; text-align: center; color: #fff; font-size: 15px; font-weight: 700; white-space: nowrap; line-height: 20px;
+  text-shadow: 0 1px 2px rgba(0, 20, 80, 0.5);
 }
-.centro .logo-caixa { width: 100%; margin-top: 4px; background-repeat: no-repeat; } /* imagem em logo.css */
+.centro .logo-caixa { position: absolute; background-repeat: no-repeat; } /* imagem em logo.css */
+.centro .data {
+  position: absolute; background: #fff; color: #0d0d0d; text-align: center; overflow: hidden;
+  display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center;
+  box-shadow: inset 0 2px 5px rgba(0,0,0,0.16), 0 4px 10px rgba(0, 10, 50, 0.45);
+}
+.data-dia { font-weight: 700; color: #0b2b8c; line-height: 1.05; letter-spacing: 1px; }
+.data-num { font-weight: 800; line-height: 1.05; white-space: nowrap; }
 .cortina { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #000; display: none; z-index: 10; }
 
-.slot {
-  position: absolute; background: #fff; overflow: hidden; white-space: nowrap;
-  display: -webkit-box; display: -webkit-flex; display: flex;
-  -webkit-align-items: center; align-items: center;
-  -webkit-justify-content: center; justify-content: center;
-  box-sizing: border-box; padding: 0 5px; line-height: 1;
-  font-weight: 700; letter-spacing: 0.1px;
-}
-.txt { display: block; }
-.txt.forte { font-weight: 700; }
-.txt.bilhete { font-weight: 800; letter-spacing: 4px; font-size: 1.15em; }
-
-/* linhas de premiação */
-.linha {
-  width: 100%;
-  display: -webkit-box; display: -webkit-flex; display: flex;
-  -webkit-align-items: center; align-items: center;
-}
-.linha span { -webkit-flex-shrink: 0; flex-shrink: 0; }
-.linha .d { font-weight: 800; }
-.linha .g { -webkit-flex: 1 0 auto; flex: 1 0 auto; text-align: center; font-weight: 400; padding: 0 4px; }
-.linha .g.zero { opacity: 0.75; }
-.linha .v { font-weight: 800; text-align: right; }
-
-/* status */
-.st-acum { color: #d0021b !important; }
-.st-ganhou { color: #0a8a2a !important; }
-.st-pend { color: #8a6d00 !important; }
-
-/* reflexo que passa por todos os cards */
-.brilho, .brilho-borda {
-  position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 6px;
-  pointer-events: none; display: none; z-index: 5;
-}
-.card.reflexo .brilho, .card.acumulada .brilho-borda { display: block; }
+/* ---------- animações dos valores ---------- */
+/* reflexo: faixa de luz que atravessa o card */
+.brilho, .brilho-borda { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; display: none; z-index: 5; }
+.card.reflexo .brilho, .card.brilha .brilho-borda { display: block; }
 .brilho { overflow: hidden; }
 .brilho-luz {
-  position: absolute; top: -10%; bottom: -10%; left: 0; width: 40%;
-  background: -webkit-linear-gradient(left, rgba(255,255,255,0) 0%, rgba(255,255,255,0.14) 30%, rgba(255,255,255,0.55) 50%, rgba(255,255,255,0.14) 70%, rgba(255,255,255,0) 100%);
-  background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.14) 30%, rgba(255,255,255,0.55) 50%, rgba(255,255,255,0.14) 70%, rgba(255,255,255,0) 100%);
+  position: absolute; top: -10%; bottom: -10%; left: 0; width: 22%;
+  background: -webkit-linear-gradient(left, rgba(255,255,255,0) 0%, rgba(255,255,255,0.14) 30%, rgba(255,255,255,0.6) 50%, rgba(255,255,255,0.14) 70%, rgba(255,255,255,0) 100%);
+  background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.14) 30%, rgba(255,255,255,0.6) 50%, rgba(255,255,255,0.14) 70%, rgba(255,255,255,0) 100%);
   -webkit-transform: translateX(-150%) skewX(-20deg); transform: translateX(-150%) skewX(-20deg);
   -webkit-animation: varrer 7s ease-in-out infinite; animation: varrer 7s ease-in-out infinite;
   will-change: transform;
 }
-@-webkit-keyframes varrer {
-  0%   { -webkit-transform: translateX(-150%) skewX(-20deg); }
-  40%  { -webkit-transform: translateX(330%) skewX(-20deg); }
-  100% { -webkit-transform: translateX(330%) skewX(-20deg); }
-}
-@keyframes varrer {
-  0%   { transform: translateX(-150%) skewX(-20deg); }
-  40%  { transform: translateX(330%) skewX(-20deg); }
-  100% { transform: translateX(330%) skewX(-20deg); }
-}
-/* acumulada: borda brilhante pulsando (a cor vem de cada loteria, ver "brilho" no config.js) */
-.brilho-borda {
-  -webkit-animation: pulsar 1.6s ease-in-out infinite alternate; animation: pulsar 1.6s ease-in-out infinite alternate;
-  will-change: opacity;
-}
+@-webkit-keyframes varrer { 0% { -webkit-transform: translateX(-150%) skewX(-20deg); } 40% { -webkit-transform: translateX(560%) skewX(-20deg); } 100% { -webkit-transform: translateX(560%) skewX(-20deg); } }
+@keyframes varrer { 0% { transform: translateX(-150%) skewX(-20deg); } 40% { transform: translateX(560%) skewX(-20deg); } 100% { transform: translateX(560%) skewX(-20deg); } }
+/* borda brilhante pulsando em volta do card */
+.brilho-borda { -webkit-animation: pulsar 1.6s ease-in-out infinite alternate; animation: pulsar 1.6s ease-in-out infinite alternate; will-change: opacity; }
 @-webkit-keyframes pulsar { from { opacity: 0.3; } to { opacity: 1; } }
 @keyframes pulsar { from { opacity: 0.3; } to { opacity: 1; } }
-.slot.pulsa > * {
-  -webkit-animation: pulsarTexto 1.6s ease-in-out infinite alternate; animation: pulsarTexto 1.6s ease-in-out infinite alternate;
-}
-@-webkit-keyframes pulsarTexto { from { -webkit-transform: scale(1); } to { -webkit-transform: scale(1.12); } }
-@keyframes pulsarTexto { from { transform: scale(1); } to { transform: scale(1.12); } }
-/* acumulada: moldura piscando em volta da estimativa */
+/* moldura piscando em volta do valor */
 .estim-glow {
-  position: absolute; display: none; z-index: 6; pointer-events: none;
+  position: absolute; display: none; pointer-events: none;
   -webkit-animation: piscarOuro 0.9s ease-in-out infinite alternate; animation: piscarOuro 0.9s ease-in-out infinite alternate;
   will-change: opacity;
 }
+.card.brilha .estim-glow { display: block; }
 @-webkit-keyframes piscarOuro { from { opacity: 0.15; } to { opacity: 1; } }
 @keyframes piscarOuro { from { opacity: 0.15; } to { opacity: 1; } }
+/* valor crescendo e diminuindo de leve */
+.card.brilha .valor { -webkit-animation: pulsarValor 1.6s ease-in-out infinite alternate; animation: pulsarValor 1.6s ease-in-out infinite alternate; }
+@-webkit-keyframes pulsarValor { from { -webkit-transform: scale(0.97); } to { -webkit-transform: scale(1.04); } }
+@keyframes pulsarValor { from { transform: scale(0.97); } to { transform: scale(1.04); } }
 
 /* ---------- fundo animado (escolhido nas configurações) ---------- */
 .stage { z-index: 1; }
@@ -185,29 +158,10 @@ html, body {
 @-webkit-keyframes reflexoFundo { 0% { -webkit-transform: translateX(-60vw) skewX(-20deg); } 45% { -webkit-transform: translateX(130vw) skewX(-20deg); } 100% { -webkit-transform: translateX(130vw) skewX(-20deg); } }
 @keyframes reflexoFundo { 0% { transform: translateX(-60vw) skewX(-20deg); } 45% { transform: translateX(130vw) skewX(-20deg); } 100% { transform: translateX(130vw) skewX(-20deg); } }
 
-/* bolinhas */
-.slot .bolas {
-  display: -webkit-box; display: -webkit-flex; display: flex;
-  -webkit-flex-wrap: wrap; flex-wrap: wrap;
-  -webkit-justify-content: center; justify-content: center;
-  -webkit-align-items: center; align-items: center;
-  width: 100%; height: 100%;
-}
-.cel {
-  display: -webkit-box; display: -webkit-flex; display: flex;
-  -webkit-align-items: center; align-items: center;
-  -webkit-justify-content: center; justify-content: center;
-}
-.bola {
-  border-radius: 50%; color: #fff; text-align: center; font-weight: 800;
-  box-shadow: inset 0 -2px 0 rgba(0,0,0,0.18);
-}
-
-/* rodapé e aviso */
+/* rodapé */
 .rodape {
   position: absolute; left: 0; width: 1366px; height: 14px;
-  color: rgba(255,255,255,0.8); font-size: 9px; text-align: center; white-space: nowrap; overflow: hidden;
-  font-family: 'Roboto Condensed', 'sans-serif-condensed', Arial, sans-serif;
+  color: rgba(255,255,255,0.75); font-size: 10px; text-align: center; white-space: nowrap; overflow: hidden;
 }
 .aviso {
   position: fixed; left: 50%; bottom: 11%; -webkit-transform: translateX(-50%); transform: translateX(-50%);

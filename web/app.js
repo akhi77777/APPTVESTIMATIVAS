@@ -1,4 +1,4 @@
-/* PAINEL LOTERIAS — painel de resultados (ES5 para rodar em TVs antigas) */
+/* PAINEL DE ESTIMATIVAS — valor estimado do próximo concurso de cada jogo (ES5 para rodar em TVs antigas) */
 (function () {
   'use strict';
 
@@ -6,17 +6,17 @@
   var LISTA = [];
   CFG.colunas.forEach(function (c) { c.forEach(function (id) { if (id !== 'LOGO') { CFG.loterias[id].id = id; LISTA.push(CFG.loterias[id]); } }); });
   var IN_APP = location.hostname === 'app.local';
-  var CACHE_KEY = 'camatti_resultados_v1';
-  var W = 1366, H = 768, PAD = 1;
-  var DIAS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+  var CACHE_KEY = 'painel_estimativas_v1';
+  var W = 1366, H = 768;
+  var DIAS = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'];
 
   var cache = lerCache();
   var cards = {};
   var estado = { ocupado: false, timer: null, proxima: null, ultimaOk: null, falhas: 0, carregadoEm: new Date() };
   try { var ok0 = +localStorage.getItem(CACHE_KEY + '_ok'); if (ok0) estado.ultimaOk = new Date(ok0); } catch (e) {}
   var stage, rodape, aviso, cortina, desloc = { x: 0, y: 0 };
-  var CLIENTE = {};   // nome no centro, fontes etc. (config.js + o que a lotérica escolheu na TV)
-  var nomeCentro = null;
+  var CLIENTE = {};
+  var nomeCentro = null, dataCentro = null, escalaAtual = 1;
 
   /* ---------------- utilidades ---------------- */
   function el(tag, cls, pai) {
@@ -31,27 +31,6 @@
   function salvarCache() {
     try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch (e) { /* sem espaço */ }
   }
-  function limpa(s) {
-    if (s === null || s === undefined) return '';
-    return String(s).replace(/\u0000/g, '').replace(/\s+/g, ' ').replace(/\s*\/\s*/g, '/').replace(/^\s+|\s+$/g, '');
-  }
-  // Federal: o bilhete tem 5 algarismos (dezena de milhar). A Caixa às vezes manda com um zero a mais à esquerda.
-  function bilhete5(v) {
-    var s = limpa(v).replace(/\D/g, '').slice(-5);
-    while (s.length < 5) s = '0' + s;
-    return s;
-  }
-  // Federal: cidade/UF onde saiu cada prêmio (posição 1 = 1º prêmio)
-  function locais(lista) {
-    var r = [];
-    (lista || []).forEach(function (g, i) {
-      var cid = limpa(g && g.municipio), uf = limpa(g && g.uf);
-      if (!cid && !uf) return;
-      var p = (parseInt(g.posicao, 10) || i + 1) - 1;
-      if (!r[p]) r[p] = (cid + (cid && uf ? '/' : '') + uf).toUpperCase();
-    });
-    return r;
-  }
   function numero(v) {
     if (typeof v === 'number') return v;
     var s = String(v || '0');
@@ -59,39 +38,37 @@
     var n = parseFloat(s.replace(/[^\d.\-]/g, ''));
     return isNaN(n) ? 0 : n;
   }
-  function milhar(n) {
-    return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  }
+  function milhar(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
   function reais(v) {
     var c = Math.round(numero(v) * 100);
     var int = Math.floor(c / 100), dec = String(c % 100);
     if (dec.length < 2) dec = '0' + dec;
-    return 'R$ ' + milhar(int) + ',' + dec;
+    return milhar(int) + ',' + dec;
   }
   function parseData(s) { // dd/mm/aaaa -> Date
     var m = /(\d{2})\/(\d{2})\/(\d{4})/.exec(s || '');
     return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null;
   }
-  function dataCurta(s) {
-    var d = parseData(s);
-    return d ? DIAS[d.getDay()] + ' ' + s.substr(0, 5) : (s || '');
+  function z(n) { return (n < 10 ? '0' : '') + n; }
+  function hhmm(d) { return z(d.getHours()) + ':' + z(d.getMinutes()); }
+  function minutosDe(str) { var p = String(str).split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
+  function rgba(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
   }
-  function hhmm(d) {
-    function z(n) { return (n < 10 ? '0' : '') + n; }
-    return z(d.getHours()) + ':' + z(d.getMinutes());
+  function mistura(hex, alvo, f) { // f>0 clareia, f<0 escurece
+    var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, t = f > 0 ? 255 : 0, k = Math.abs(f);
+    return 'rgb(' + Math.round(r + (t - r) * k) + ',' + Math.round(g + (t - g) * k) + ',' + Math.round(b + (t - b) * k) + ')';
   }
-  function minutosDe(str) {
-    var p = String(str).split(':');
-    return (+p[0]) * 60 + (+p[1] || 0);
-  }
+  function px(e, x, y, w, h) { e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.width = w + 'px'; e.style.height = h + 'px'; }
+  function atrasoAnim(e, s) { e.style.webkitAnimationDelay = s; e.style.animationDelay = s; }
 
   /* ---------------- rede ---------------- */
   function httpGet(url) {
     return new Promise(function (ok, falha) {
       var x = new XMLHttpRequest();
       // Dentro do app, o pedido passa pelo Android (sem bloqueio de CORS)
-      var alvo = IN_APP ? '/proxy?u=' + encodeURIComponent(url) : url;
-      x.open('GET', alvo, true);
+      x.open('GET', IN_APP ? '/proxy?u=' + encodeURIComponent(url) : url, true);
       x.timeout = 20000;
       x.onload = function () {
         if (x.status >= 200 && x.status < 300) {
@@ -104,65 +81,17 @@
     });
   }
 
-  /* ---------------- conversão das fontes ---------------- */
   var LEITORES = {
     caixa: function (j) {
-      return {
-        concurso: j.numero | 0,
-        data: j.dataApuracao || '',
-        proxData: j.dataProximoConcurso || '',
-        dezenas: j.listaDezenas || [],
-        dezenas2: j.listaDezenasSegundoSorteio || [],
-        ordem: j.dezenasSorteadasOrdemSorteio || [],
-        trevos: j.trevosSorteados || [],
-        extra: limpa(j.nomeTimeCoracaoMesSorte),
-        faixas: (j.listaRateioPremio || []).map(function (f) {
-          return { desc: f.descricaoFaixa, ganh: f.numeroDeGanhadores | 0, valor: numero(f.valorPremio) };
-        }),
-        acumulado: !!j.acumulado,
-        estimativa: numero(j.valorEstimadoProximoConcurso),
-        locais: locais(j.listaMunicipioUFGanhadores)
-      };
+      return { concurso: j.numero | 0, proxData: j.dataProximoConcurso || '', acumulado: !!j.acumulado,
+        estimativa: numero(j.valorEstimadoProximoConcurso) };
     },
     guidi: function (j) {
-      var dz = j.dezenas || [], dz2 = j.dezenas2 || j.dezenasSegundoSorteio || [];
-      if (j.loteria === 'duplasena' && dz.length === 12 && !dz2.length) { dz2 = dz.slice(6); dz = dz.slice(0, 6); }
-      return {
-        concurso: j.concurso | 0,
-        data: j.data || '',
-        proxData: j.dataProximoConcurso || '',
-        dezenas: dz,
-        dezenas2: dz2,
-        ordem: j.dezenasOrdemSorteio || [],
-        trevos: j.trevos || [],
-        extra: limpa(j.timeCoracao || j.mesSorte),
-        faixas: (j.premiacoes || []).map(function (f) {
-          return { desc: f.descricao, ganh: f.ganhadores | 0, valor: numero(f.valorPremio) };
-        }),
-        acumulado: !!j.acumulou,
-        estimativa: numero(j.valorEstimadoProximoConcurso),
-        locais: locais(j.localGanhadores)
-      };
+      return { concurso: j.concurso | 0, proxData: j.dataProximoConcurso || '', acumulado: !!j.acumulou,
+        estimativa: numero(j.valorEstimadoProximoConcurso) };
     }
   };
-
-  function rateioPendente(d) {
-    if (!d.faixas || !d.faixas.length) return true;
-    for (var i = 0; i < d.faixas.length; i++) if (d.faixas[i].ganh > 0 || d.faixas[i].valor > 0) return false;
-    return true;
-  }
-  function valido(d) { return d && d.concurso > 0 && (d.dezenas.length > 0 || d.ordem.length > 0); }
-
-  // Ajustes por modalidade, para qualquer fonte de dados
-  function normalizar(lot, d) {
-    if (lot.id === 'supersete') {
-      // Super Sete: cada número é uma COLUNA (1ª a 7ª). A ordem certa é a do sorteio;
-      // a lista "listaDezenas" pode vir em ordem crescente, o que embaralha as colunas.
-      var ordem = (d.ordem && d.ordem.length === 7) ? d.ordem : d.dezenas;
-      d.dezenas = ordem.map(function (v) { return String(parseInt(limpa(v), 10) || 0); });
-    }
-    return d;
-  }
+  function valido(d) { return d && d.concurso > 0; }
 
   /* ---------- resultado atrasado ---------- */
   function sorteioEsperado(d) {
@@ -184,17 +113,12 @@
     return false;
   }
 
-  function pedir(f, url, lot) {
+  function pedir(f, url) {
     var tentativa = function () {
-      return httpGet(url).then(function (j) {
-        var d = normalizar(lot, LEITORES[f.tipo](j));
-        d.fonte = f.nome;
-        return valido(d) ? d : null;
-      });
+      return httpGet(url).then(function (j) { var d = LEITORES[f.tipo](j); d.fonte = f.nome; return valido(d) ? d : null; });
     };
-    // a Caixa às vezes falha na 1ª tentativa: tenta de novo uma vez
     var p = tentativa();
-    if (f.tipo === 'caixa') p = p.then(null, function () {
+    if (f.tipo === 'caixa') p = p.then(null, function () { // a Caixa às vezes falha na 1ª tentativa
       return new Promise(function (ok) { setTimeout(ok, 3000); }).then(tentativa);
     });
     return p.then(null, function () { return null; });
@@ -204,209 +128,158 @@
     var atual = cache[lot.id] && cache[lot.id].d;
     var pedidos = [];
     CFG.fontes.forEach(function (f) {
-      pedidos.push(pedir(f, f.url.replace('{id}', lot.id), lot));
-      // se o próximo concurso já devia ter saído, pede ele diretamente pelo número
+      pedidos.push(pedir(f, f.url.replace('{id}', lot.id)));
       if (atual && f.urlConcurso && atrasado(atual)) {
-        pedidos.push(pedir(f, f.urlConcurso.replace('{id}', lot.id).replace('{n}', atual.concurso + 1), lot));
+        pedidos.push(pedir(f, f.urlConcurso.replace('{id}', lot.id).replace('{n}', atual.concurso + 1)));
       }
     });
     return Promise.all(pedidos).then(function (lista) {
       var melhor = null;
       lista.forEach(function (d) {
         if (!d) return;
-        if (!melhor || d.concurso > melhor.concurso ||
-            (d.concurso === melhor.concurso && rateioPendente(melhor) && !rateioPendente(d))) melhor = d;
-      });
-      // a cidade dos prêmios da Federal pode vir só em uma das fontes
-      if (melhor && !(melhor.locais && melhor.locais.length)) lista.forEach(function (d) {
-        if (d && d.concurso === melhor.concurso && d.locais && d.locais.length && !(melhor.locais && melhor.locais.length)) melhor.locais = d.locais;
+        if (!melhor || d.concurso > melhor.concurso || (d.concurso === melhor.concurso && !melhor.estimativa && d.estimativa)) melhor = d;
       });
       return melhor;
     });
   }
 
+  /* ---------------- quando é o sorteio: HOJE / AMANHÃ / dia da semana ---------------- */
+  function quando(d) {
+    var dt = parseData(d && d.proxData);
+    if (!dt) return { t: '', c: '' };
+    var hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    var dias = Math.round((dt.getTime() - hoje.getTime()) / 86400000);
+    if (dias < 0) return { t: 'APURANDO', c: 'pend' };
+    if (dias === 0) return { t: 'HOJE', c: 'hoje' };
+    if (dias === 1) return { t: 'AMANHÃ', c: 'amanha' };
+    if (dias < 7) return { t: DIAS[dt.getDay()], c: 'dia' };
+    return { t: d.proxData.substr(0, 5), c: 'dia' };
+  }
+
   /* ---------------- desenho ---------------- */
   function escala() {
     var s = Math.min(window.innerWidth / W, window.innerHeight / H);
+    escalaAtual = s;
     var x = (window.innerWidth - W * s) / 2 + desloc.x * s, y = (window.innerHeight - H * s) / 2 + desloc.y * s;
     var t = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
     stage.style.webkitTransform = t;
     stage.style.transform = t;
   }
 
-  /* ---------- geometria: a "máscara" desenhada sobre uma grade ---------- */
-  var CAB = 30, PAD_T = 8, PAD_B = 9, PAD_X = 10, LOGO_H = 84;
-  var ALTURA = { p: 19, rotulo: 16, dezenas: 36, trevos: 36, bilhete: 44 };
-  var BARRA = { p: 14, dezenas: 30, trevos: 30, bilhete: 36 };
-
-  function tipoBase(t) {
-    if (t === 'flex') return 'flex';
-    if (t.indexOf('rotulo:') === 0) return 'rotulo';
-    if (t === 'dezenas' || t === 'dezenas2') return 'dezenas';
-    if (t === 'trevos') return 'trevos';
-    if (t === 'grade') return 'grade';
-    if (/^bilhete\d$/.test(t)) return 'bilhete';
-    return 'p';
-  }
-  function alturaLinha(lot, t) {
-    var b = tipoBase(t);
-    if (b === 'flex') return 0;
-    if (b === 'grade') return gradeLinhas(lot) * 34 + 6;
-    return ALTURA[b];
-  }
-  function gradeLinhas(lot) { return lot.id === 'lotomania' ? 4 : 3; }
-  function alturaNatural(lot) {
-    if (lot === 'LOGO') return LOGO_H;
-    var h = CAB + PAD_T + PAD_B;
-    lot.linhas.forEach(function (t) { h += alturaLinha(lot, t); });
-    return h;
-  }
-  function clarear(hex, f) {
-    var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
-    r = Math.round(r + (255 - r) * f); g = Math.round(g + (255 - g) * f); b = Math.round(b + (255 - b) * f);
-    return 'rgb(' + r + ',' + g + ',' + b + ')';
-  }
-  function rgba(hex, a) {
-    var n = parseInt(hex.slice(1), 16);
-    return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
-  }
-  function trevoSvg(cor) {
-    return '<svg viewBox="0 0 24 24" width="22" height="22"><g fill="' + cor + '">' +
-      '<circle cx="8" cy="8" r="5"/><circle cx="16" cy="8" r="5"/><circle cx="8" cy="16" r="5"/>' +
-      '<circle cx="16" cy="16" r="5"/></g><circle cx="12" cy="12" r="2.2" fill="rgba(0,0,0,0.15)"/></svg>';
-  }
-
-  function novaBarra(card, lot, tipo, x, y, w, h) {
-    var raio = (h >= 40 ? 10 : h >= 25 ? 8 : h / 2) + 'px', glow = null;
-    if (tipo === 'estimativa') { // moldura que pisca em volta do valor quando a loteria acumula
-      glow = el('div', 'estim-glow', stage);
-      glow.style.left = x + 'px'; glow.style.top = y + 'px';
-      glow.style.width = w + 'px'; glow.style.height = h + 'px';
-      glow.style.borderRadius = raio;
-      var c = lot.brilho || '#ffd84d';
-      glow.style.boxShadow = '0 0 0 3px ' + c + ', 0 0 10px 4px ' + c + ', 0 0 22px 8px ' + rgba(c, 0.85);
-    }
-    var div = el('div', 'slot', stage);
-    div.style.left = x + 'px'; div.style.top = y + 'px';
-    div.style.width = w + 'px'; div.style.height = h + 'px';
-    div.style.borderRadius = raio;
-    div.style.color = lot.texto;
-    card.slots.push({ tipo: tipo, el: div, w: w, h: h, glow: glow });
-  }
-
-
+  var nCards = 0;
   function montarCard(lot, x, y, w, h) {
-    var card = { lot: lot, slots: [] };
+    var card = { lot: lot, w: w, h: h, mostrado: null };
     var box = el('div', 'card', stage);
-    box.style.left = x + 'px'; box.style.top = y + 'px';
-    box.style.width = w + 'px'; box.style.height = h + 'px';
-    box.style.background = lot.corpo;
-    var cab = el('div', 'cab', box);
-    cab.style.background = lot.cabecalho;
-    var aba = el('div', 'aba', cab);
-    aba.style.background = clarear(lot.cabecalho, 0.28);
-    aba.innerHTML = trevoSvg(lot.tituloCor || '#ffffff');
-    var tit = el('div', 'titulo', cab);
-    tit.style.color = lot.tituloCor || '#ffffff';
-    tit.appendChild(document.createTextNode(lot.nome));
+    px(box, x, y, w, h);
+    box.style.borderRadius = (h / 2) + 'px';
+    box.style.background = 'linear-gradient(180deg, ' + mistura(lot.cor, '', 0.22) + ' 0%, ' + lot.cor + ' 42%, ' + mistura(lot.cor, '', -0.28) + ' 100%)';
+    // brilho de vidro na parte de cima
+    var vidro = el('div', 'vidro', box);
+    px(vidro, h * 0.3, 3, w - h * 0.6, h * 0.36);
+    vidro.style.borderRadius = (h * 0.3) + 'px';
 
-    // espaço extra (se o card esticar) é dividido entre as linhas "flex"
-    var nat = alturaNatural(lot), extra = Math.max(0, h - nat);
-    var nflex = lot.linhas.filter(function (t) { return t === 'flex'; }).length;
-    var nlin = lot.linhas.length - nflex;
-    // parte da sobra vira um respiro maior entre as linhas (até +5 px cada); o resto vai para os "flex"
-    var porLinha = nflex ? Math.min(5, (extra * 0.7) / nlin) : extra / nlin;
-    var porFlex = nflex ? (extra - porLinha * nlin) / nflex : 0;
+    // área branca: aba do dia (em cima, à direita) + barra do valor (embaixo)
+    var pl = Math.round(h * 0.26), pr = Math.round(h * 0.2), ph = Math.round(h * 0.45), pt = Math.round(h * 0.47);
+    var pw = w - pl - pr;
+    var tl = Math.round(w * 0.60), tt = Math.round(h * 0.1), tw = w - pr - tl, th = pt - tt + Math.round(ph / 2);
 
-    var cy = y + CAB + PAD_T, ix = x + PAD_X, iw = w - 2 * PAD_X;
-    lot.linhas.forEach(function (t) {
-      var b = tipoBase(t), lh = alturaLinha(lot, t);
-      if (b === 'flex') { cy += porFlex; return; }
-      lh += porLinha;
-      var bh = b === 'grade' ? alturaLinha(lot, t) - 6 : (BARRA[b] || 0);
-      var by = Math.round(cy + (lh - bh) / 2);
-      if (t === 'concurso|data') {
-        var meio = Math.floor((iw - 6) / 2);
-        novaBarra(card, lot, 'concurso', ix, by, meio, bh);
-        novaBarra(card, lot, 'data', ix + iw - meio, by, meio, bh);
-      } else if (b === 'rotulo') {
-        var r = el('div', 'rotulo', stage);
-        r.style.left = ix + 'px'; r.style.top = Math.round(cy) + 'px';
-        r.style.width = iw + 'px'; r.style.height = lh + 'px'; r.style.lineHeight = lh + 'px';
-        r.style.color = lot.tituloCor || '#ffffff';
-        r.appendChild(document.createTextNode(t.substr(7)));
-      } else if (b === 'bilhete') {
-        var o = el('div', 'ordinal', stage);
-        o.style.left = ix + 'px'; o.style.top = by + 'px'; o.style.height = bh + 'px'; o.style.lineHeight = bh + 'px';
-        o.appendChild(document.createTextNode((+t.slice(-1) + 1) + 'º'));
-        novaBarra(card, lot, t, ix + 46, by, iw - 46, bh);
-      } else if (t === 'status' || t === 'status2') {
-        var sw = Math.round(iw * 0.62);
-        novaBarra(card, lot, t, ix + Math.round((iw - sw) / 2), by, sw, bh);
-      } else if (b === 'trevos') {
-        novaBarra(card, lot, t, ix + Math.round((iw - 96) / 2), by, 96, bh);
-      } else if (b === 'grade') {
-        var gw = Math.min(iw, 5 * 36 + 4);
-        novaBarra(card, lot, t, ix + Math.round((iw - gw) / 2), by, gw, bh);
-      } else {
-        novaBarra(card, lot, t, ix, by, iw, bh);
-      }
-      cy += lh;
-    });
-    // brilho das loterias acumuladas: uma luz que passa pelo card + borda dourada pulsando
-    card.box = box;
-    var cor = lot.brilho || '#ffd84d'; // cor do brilho da acumulada (loterias amarelas usam outra cor)
+    var glow = el('div', 'estim-glow', box);  // moldura que pisca em volta do valor
+    px(glow, pl, pt, pw, ph);
+    glow.style.borderRadius = (ph / 2) + 'px';
+    glow.style.boxShadow = '0 0 0 3px ' + lot.brilho + ', 0 0 12px 5px ' + lot.brilho + ', 0 0 24px 9px ' + rgba(lot.brilho, 0.8);
+    atrasoAnim(glow, (-(nCards * 0.23) % 0.9).toFixed(2) + 's');
+
+    var aba = el('div', 'aba', box);
+    px(aba, tl, tt, tw, th);
+    aba.style.borderRadius = Math.round(h * 0.2) + 'px ' + Math.round(h * 0.2) + 'px 0 0';
+    var pilula = el('div', 'pilula', box);
+    px(pilula, pl, pt, pw, ph);
+    pilula.style.borderRadius = (ph / 2) + 'px';
+
+    var tag = el('div', 'tag', box);
+    px(tag, tl + 6, tt, tw - 12, pt - tt);
+    tag.style.lineHeight = (pt - tt) + 'px';
+    var jogo = el('div', 'jogo', box);
+    px(jogo, Math.round(h * 0.32), Math.round(h * 0.03), tl - Math.round(h * 0.32) - 8, pt - Math.round(h * 0.03));
+    jogo.style.lineHeight = (pt - Math.round(h * 0.03)) + 'px';
+    jogo.appendChild(document.createTextNode(lot.nome));
+
+    var val = el('div', 'valor', pilula);
+    var rs = el('span', 'rs', val); rs.appendChild(document.createTextNode('R$'));
+    var num = el('span', 'num', val);
+    val.style.lineHeight = ph + 'px';
+
     var borda = el('div', 'brilho-borda', box);
-    borda.style.boxShadow = 'inset 0 0 0 3px ' + cor + ', inset 0 0 16px ' + rgba(cor, 0.75);
-    var luz = el('div', 'brilho-luz', el('div', 'brilho', box));
-    var atraso = (-(nCards++ * 1.3) % 7).toFixed(1) + 's'; // cada card brilha num momento diferente
-    luz.style.webkitAnimationDelay = atraso; luz.style.animationDelay = atraso;
+    borda.style.borderRadius = (h / 2) + 'px';
+    borda.style.boxShadow = 'inset 0 0 0 3px ' + lot.brilho + ', inset 0 0 18px ' + rgba(lot.brilho, 0.75);
+    atrasoAnim(borda, (-(nCards * 0.4) % 1.6).toFixed(2) + 's');
+    var ref = el('div', 'brilho', box);
+    ref.style.borderRadius = (h / 2) + 'px';
+    var luz = el('div', 'brilho-luz', ref);
+    atrasoAnim(luz, (-(nCards * 1.3) % 7).toFixed(1) + 's'); // cada card brilha num momento diferente
+    atrasoAnim(val, (-(nCards * 0.35) % 1.6).toFixed(2) + 's');
+    atrasoAnim(tag, (-(nCards * 0.3) % 1.2).toFixed(2) + 's');
+    nCards++;
+
+    card.box = box; card.tag = tag; card.val = val; card.num = num; card.jogo = jogo; card.ph = ph; card.pw = pw;
     cards[lot.id] = card;
   }
-  var nCards = 0;
 
-  /* ---------- bloco central: nome da lotérica + logo "loterias CAIXA" ---------- */
+  /* ---------- bloco com o nome da lotérica, logo "loterias CAIXA" e a data ---------- */
   function montarCentro(x, y, w, h) {
     var c = el('div', 'centro', stage);
-    c.style.left = x + 'px'; c.style.top = y + 'px'; c.style.width = w + 'px'; c.style.height = h + 'px';
-    var linhas = String(CLIENTE.nome || '').split(/\n|\|/);
+    px(c, x, y, w, h);
     var temSub = !!CLIENTE.subtitulo, temCaixa = CLIENTE.logoCaixa !== false;
-    var sozinho = linhas.length === 1 && !temSub; // só a 1ª linha: o nome ganha o maior espaço possível
-    var hNome = temCaixa ? (temSub ? 34 : (sozinho ? 50 : 42)) : (temSub ? 52 : h - 4);
-    nomeCentro = { el: el('div', 'nome', c), h: hNome, linhas: linhas, sozinho: sozinho };
-    if (CLIENTE.corNome) nomeCentro.el.style.color = CLIENTE.corNome;
-    nomeCentro.el.style.height = hNome + 'px';
+    var lw = Math.round(w * 0.6), dw = w - lw - 10;
+    var linhas = String(CLIENTE.nome || '').split(/\n|\|/);
+    var hCaixa = temCaixa ? Math.round(h * 0.4) : 0, hSub = temSub ? 20 : 0;
+    var hNome = h - hCaixa - hSub - 4;
+    var ne = el('div', 'nome', c);
+    px(ne, 0, 0, lw, hNome);
+    nomeCentro = { el: ne, h: hNome, linhas: linhas, sozinho: linhas.length === 1 && !temSub };
+    if (CLIENTE.corNome) ne.style.color = CLIENTE.corNome;
     if (temSub) {
       var sub = el('div', 'subtitulo', c);
+      px(sub, 0, hNome, lw, hSub);
       sub.appendChild(document.createTextNode(CLIENTE.subtitulo));
     }
     if (temCaixa) {
       // imagem em logo.css: mostra só a faixa "loterias CAIXA" (544x176; faixa em x 13–528, y 98–162)
       var lc = el('div', 'logo-caixa logo', c);
-      var hc = h - hNome - (temSub ? 18 : 0) - 4, esc = Math.min(w / 515, hc / 64);
-      lc.style.height = hc + 'px';
+      px(lc, 0, h - hCaixa, lw, hCaixa);
+      var esc = Math.min(lw / 515, hCaixa / 64);
       lc.style.backgroundSize = (544 * esc) + 'px ' + (176 * esc) + 'px';
-      lc.style.backgroundPosition = ((w - 515 * esc) / 2 - 13 * esc) + 'px ' + ((hc - 64 * esc) / 2 - 98 * esc) + 'px';
+      lc.style.backgroundPosition = ((lw - 515 * esc) / 2 - 13 * esc) + 'px ' + ((hCaixa - 64 * esc) / 2 - 98 * esc) + 'px';
     }
+    var dh = Math.round(h * 0.56);
+    var dp = el('div', 'data', c);
+    px(dp, lw + 10, Math.round((h - dh) / 2), dw, dh);
+    dp.style.borderRadius = (dh / 2) + 'px';
+    var dd = el('div', 'data-dia', dp), dn = el('div', 'data-num', dp);
+    dataCentro = { dia: dd, num: dn, h: dh, w: dw };
+    escreverData();
     ajustarNome();
+  }
+  function escreverData() {
+    if (!dataCentro) return;
+    var d = new Date();
+    dataCentro.dia.innerHTML = ''; dataCentro.num.innerHTML = '';
+    dataCentro.dia.appendChild(document.createTextNode(DIAS[d.getDay()]));
+    dataCentro.num.appendChild(document.createTextNode(z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear()));
+    dataCentro.dia.style.fontSize = Math.round(dataCentro.h * 0.26) + 'px';
+    dataCentro.num.style.fontSize = Math.round(dataCentro.h * 0.46) + 'px';
+    caber(dataCentro.num, dataCentro.w - 24);
   }
   function escreverNome(linhas) {
     var e = nomeCentro.el;
     e.innerHTML = '';
-    linhas.forEach(function (t, i) {
-      if (i) el('br', null, e);
-      e.appendChild(document.createTextNode(t));
-    });
+    linhas.forEach(function (t, i) { if (i) el('br', null, e); e.appendChild(document.createTextNode(t)); });
     e.style.lineHeight = (nomeCentro.h / linhas.length) + 'px';
   }
-  // maior tamanho de letra que cabe na largura e na altura do espaço do nome
   function maiorLetra(linhas) {
     var e = nomeCentro.el;
     escreverNome(linhas);
-    var cabe = function (t) {
-      e.style.fontSize = t + 'px';
-      return e.scrollWidth <= e.clientWidth + 0.5 && e.scrollHeight <= e.clientHeight + 0.5;
-    };
+    var cabe = function (t) { e.style.fontSize = t + 'px'; return e.scrollWidth <= e.clientWidth + 0.5 && e.scrollHeight <= e.clientHeight + 0.5; };
     var min = 6, max = Math.floor(nomeCentro.h / linhas.length * 1.05);
     while (max - min > 0.5) { var meio = (min + max) / 2; if (cabe(meio)) min = meio; else max = meio; }
     return Math.floor(min * 2) / 2;
@@ -414,7 +287,6 @@
   function ajustarNome() {
     if (!nomeCentro) return;
     var linhas = nomeCentro.linhas, melhor = linhas, tam = maiorLetra(linhas);
-    // só a 1ª linha preenchida: se quebrar em 2 linhas deixar a letra maior, quebra sozinho
     var texto = linhas[0] || '', meio = texto.length / 2, corte = -1;
     if (nomeCentro.sozinho) {
       for (var i = 0; i < texto.length; i++) if (texto.charAt(i) === ' ' && (corte < 0 || Math.abs(i - meio) < Math.abs(corte - meio))) corte = i;
@@ -445,8 +317,9 @@
   }
   function carregarFonte(nome) {
     if (!nome || SISTEMA.indexOf(nome) >= 0) return Promise.resolve();
-    // tenta com negrito; se a fonte não tiver esses pesos, pega a versão simples
-    return baixarTexto(urlFonte(nome, '400;700')).then(null, function () { return baixarTexto(urlFonte(nome)); })
+    // tenta com os pesos fortes; se a fonte não tiver, pega o que houver
+    return baixarTexto(urlFonte(nome, '400;700;900')).then(null, function () { return baixarTexto(urlFonte(nome, '400;700')); })
+      .then(null, function () { return baixarTexto(urlFonte(nome)); })
       .then(function (css) {
         if (IN_APP) css = css.replace(/url\((https:\/\/fonts\.gstatic\.com[^)]+)\)/g, function (m, u) {
           return 'url(/cache?u=' + encodeURIComponent(u) + ')';
@@ -455,20 +328,18 @@
         st.appendChild(document.createTextNode(css));
       }).then(null, function () { /* sem internet e sem cópia: usa a fonte padrão */ });
   }
-  function familia(nome, reserva) {
-    return nome ? "'" + nome.replace(/'/g, '') + "', " + reserva : reserva;
-  }
+  function familia(nome, reserva) { return nome ? "'" + nome.replace(/'/g, '') + "', " + reserva : reserva; }
   function aplicarFontes() {
     var base = "'Roboto Condensed', 'sans-serif-condensed', Roboto, Arial, sans-serif";
-    var tit = "'Roboto', 'sans-serif', Arial, sans-serif";
-    var css = '.stage, .stage .slot, .stage .bola { font-family: ' + familia(CLIENTE.fonte, base) + '; }\n' +
-      '.stage .titulo, .stage .rotulo, .stage .ordinal { font-family: ' + familia(CLIENTE.fonteTitulos, tit) + '; }\n' +
+    var tit = "'Nunito', 'sans-serif', Arial, sans-serif";
+    var css = '.stage .valor, .stage .tag, .stage .data, .stage .rodape { font-family: ' + familia(CLIENTE.fonte, base) + '; }\n' +
+      '.stage .jogo { font-family: ' + familia(CLIENTE.fonteTitulos, tit) + '; }\n' +
       '.stage .centro .nome, .stage .centro .subtitulo { font-family: ' + familia(CLIENTE.fonteNome || CLIENTE.fonteTitulos, tit) + '; }\n';
     var st = el('style', null, document.head);
     st.appendChild(document.createTextNode(css));
     var nomes = [CLIENTE.fonte, CLIENTE.fonteTitulos, CLIENTE.fonteNome].filter(function (n, i, a) { return n && a.indexOf(n) === i; });
     return Promise.all(nomes.map(carregarFonte)).then(function () {
-      var redesenhar = function () { desenharTudo(); ajustarNome(); };
+      var redesenhar = function () { medirTudo(); ajustarNome(); escreverData(); };
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(redesenhar);
       setTimeout(redesenhar, 2500);
     });
@@ -476,7 +347,7 @@
 
   /* ---------- fundo animado (escolhido nas configurações) ---------- */
   var fundoEl = null;
-  function sorteio(i) { var x = Math.sin(i * 12.9898 + 1) * 43758.5453; return x - Math.floor(x); } // sempre igual
+  function sorteio(i) { var x = Math.sin(i * 12.9898 + 1) * 43758.5453; return x - Math.floor(x); }
   function svgRaios() {
     var s = '<svg viewBox="-100 -100 200 200" preserveAspectRatio="none"><defs><radialGradient id="gr">' +
       '<stop offset="0" stop-color="#fff" stop-opacity="0.22"/><stop offset="0.6" stop-color="#fff" stop-opacity="0.06"/>' +
@@ -488,6 +359,7 @@
     }
     return s + '</g></svg>';
   }
+  var FUNDOS = ['luzes', 'bolhas', 'raios', 'respirar', 'reflexo'], fundoAtual = '', tFundo = null, vezFundo = 0;
   function desenharFundo(tipo) {
     fundoAtual = tipo;
     fundoEl.innerHTML = '';
@@ -499,14 +371,13 @@
       b.style.width = t + 'vh'; b.style.height = t + 'vh';
       b.style.left = (sorteio(i + 99) * 96) + '%';
       b.style.webkitAnimationDuration = b.style.animationDuration = dur.toFixed(1) + 's';
-      b.style.webkitAnimationDelay = b.style.animationDelay = (-sorteio(i + 7) * dur).toFixed(1) + 's';
+      atrasoAnim(b, (-sorteio(i + 7) * dur).toFixed(1) + 's');
     }
     else if (tipo === 'raios') el('div', 'f-raios', fundoEl).innerHTML = svgRaios();
     else if (tipo === 'respirar') el('div', 'f-respira', fundoEl);
     else if (tipo === 'reflexo') el('div', 'f-reflexo', fundoEl);
   }
   // "Aleatório": sorteia um fundo e troca por outro a cada 10 minutos, apagando e acendendo devagar
-  var FUNDOS = ['luzes', 'bolhas', 'raios', 'respirar', 'reflexo'], fundoAtual = '', tFundo = null, vezFundo = 0;
   window.trocarFundo = function (tipo) {
     if (!fundoEl) return;
     clearInterval(tFundo); tFundo = null;
@@ -523,153 +394,123 @@
     }, 10 * 60000);
   };
 
-
   function montar() {
     fundoEl = el('div', 'fundo', document.body);
     window.trocarFundo(CLIENTE.fundo);
     stage = el('div', 'stage', document.body);
     var g = CFG.grade, cols = CFG.colunas;
     var cw = (W - 2 * g.margem - (cols.length - 1) * g.espaco) / cols.length;
-    var y0 = g.topo, y1 = H - g.base;
+    var nlin = 0;
+    cols.forEach(function (c) { nlin = Math.max(nlin, c.length); });
+    var lh = (H - g.topo - g.base - (nlin - 1) * g.entreLinhas) / nlin;
     cols.forEach(function (col, ci) {
       var x = Math.round(g.margem + ci * (cw + g.espaco)), w = Math.round(cw);
-      var itens = col.map(function (id) {
-        if (id === 'LOGO') return 'LOGO';
-        var l = CFG.loterias[id]; l.id = id; return l;
-      });
-      var y = y0;
-      itens.forEach(function (lot, i) {
-        var ultimo = i === itens.length - 1;
-        var h = ultimo ? (y1 - y) : alturaNatural(lot);
-        if (lot === 'LOGO') {
-          montarCentro(x, y, w, h);
-        } else {
-          montarCard(lot, x, y, w, h);
-        }
-        y += h + g.espaco;
+      col.forEach(function (id, i) {
+        var y = Math.round(g.topo + i * (lh + g.entreLinhas)), h = Math.round(lh);
+        if (id === 'LOGO') montarCentro(x, y, w, h);
+        else { CFG.loterias[id].id = id; montarCard(CFG.loterias[id], x, y, w, h); }
       });
     });
     rodape = el('div', 'rodape', stage);
-    rodape.style.top = (H - g.base + 4) + 'px';
+    rodape.style.top = (H - g.base + 3) + 'px';
     if (!CFG.mostrarRodape) rodape.style.display = 'none';
     aviso = el('div', 'aviso', document.body);
     cortina = el('div', 'cortina', document.body);
   }
 
-  function texto(div, t, h, cls) {
-    div.innerHTML = '';
-    var s = el('span', 'txt' + (cls ? ' ' + cls : ''), div);
-    s.appendChild(document.createTextNode(t));
-    div.style.fontSize = Math.round(h * 0.78) + 'px';
+  // largura real do texto (sem a ampliação da tela)
+  function larguraTexto(div) {
+    if (!document.createRange) return div.scrollWidth;
+    var r = document.createRange();
+    r.selectNodeContents(div);
+    return r.getBoundingClientRect().width / (escalaAtual || 1);
   }
-
-  function bolas(div, lista, w, h, cor, colunas) {
-    div.innerHTML = '';
-    div.style.padding = '0';
-    var n = lista.length;
-    if (!n) return;
-    var cols = colunas || n, linhas = Math.ceil(n / cols);
-    var cw = w / cols, ch = h / linhas;
-    var d = Math.floor(Math.min(cw - (colunas ? 4 : 3), ch - (colunas ? 5 : 4)));
-    d = Math.min(d, 30);
-    var box = el('div', 'bolas' + (colunas ? ' grade' : ''), div);
-    lista.forEach(function (v) {
-      var cel = el('div', 'cel', box);
-      cel.style.width = cw + 'px'; cel.style.height = ch + 'px';
-      var b = el('div', 'bola', cel);
-      b.style.width = d + 'px'; b.style.height = d + 'px';
-      b.style.lineHeight = d + 'px';
-      b.style.fontSize = Math.round(d * 0.56) + 'px';
-      b.style.background = cor;
-      b.appendChild(document.createTextNode(limpa(v)));
-    });
-  }
-
-  function linhaFaixa(div, lot, d, i, h) {
-    div.innerHTML = '';
-    div.style.fontSize = Math.round(h * 0.78) + 'px';
-    var f = d.faixas[i];
-    var linha = el('div', 'linha', div);
-    var a = el('span', 'd', linha), b = el('span', 'g', linha), c = el('span', 'v', linha);
-    a.appendChild(document.createTextNode((lot.rotulos && lot.rotulos[i]) || limpa(f && f.desc).toUpperCase()));
-    if (!f || rateioPendente(d)) {
-      b.appendChild(document.createTextNode('AGUARDANDO RATEIO'));
-    } else if (f.ganh === 0) {
-      b.appendChild(document.createTextNode('NÃO HOUVE GANHADOR'));
-      b.className = 'g zero';
-    } else {
-      b.appendChild(document.createTextNode(f.ganh === 1 ? '1 GANHADOR' : milhar(f.ganh) + ' GANHADORES'));
-      c.appendChild(document.createTextNode(reais(f.valor)));
-    }
-  }
-
-  function statusTexto(d, idx) {
-    if (rateioPendente(d)) return { t: 'APURANDO PRÊMIOS...', c: 'pend' };
-    var f = d.faixas[idx];
-    if (!f || f.ganh === 0) return { t: 'ACUMULOU!', c: 'acum' };
-    return { t: f.ganh === 1 ? '1 GANHADOR!' : milhar(f.ganh) + ' GANHADORES!', c: 'ganhou' };
-  }
-
-  function ajustar(div) {
-    // diminui a letra até o texto caber na barra
+  // diminui a letra até o texto caber na largura
+  function caber(div, largura) {
     var tam = parseFloat(div.style.fontSize) || 10, guarda = 0;
-    while (div.scrollWidth > div.clientWidth + 0.5 && tam > 5 && guarda++ < 40) {
-      tam -= 0.5;
-      div.style.fontSize = tam + 'px';
-    }
+    while (larguraTexto(div) > largura + 0.5 && tam > 6 && guarda++ < 120) { tam -= 1; div.style.fontSize = tam + 'px'; }
   }
 
-  function desenhar(lotId) {
-    var card = cards[lotId], lot = card.lot, d = cache[lotId] && cache[lotId].d;
-    var brilha = !!(d && d.acumulado && !rateioPendente(d) && CLIENTE.brilho !== false);
-    card.box.className = 'card' + (brilha ? ' acumulada' : '') + (CLIENTE.reflexo !== false ? ' reflexo' : '');
-    card.slots.forEach(function (s) {
-      var div = s.el, tipo = s.tipo, m;
-      div.className = 'slot';
-      if (!d) { div.innerHTML = ''; if (tipo === 'concurso') texto(div, 'CARREGANDO...', s.h); return; }
-
-      if (tipo === 'concurso') texto(div, 'CONCURSO ' + d.concurso, s.h, 'forte');
-      else if (tipo === 'data') texto(div, d.data, s.h, 'forte');
-      else if (tipo === 'proximo') {
-        if (atrasado(d)) {
-          texto(div, 'CONCURSO ' + (d.concurso + 1) + ': AGUARDANDO RESULTADO', s.h, 'forte');
-          div.className = 'slot st-pend';
-        } else texto(div, 'PRÓXIMO: ' + (d.proxData ? dataCurta(d.proxData) : 'CONCURSO ' + (d.concurso + 1)), s.h);
-      }
-      else if (tipo === 'dezenas') bolas(div, d.dezenas, s.w, s.h, lot.bola);
-      else if (tipo === 'dezenas2') bolas(div, d.dezenas2, s.w, s.h, lot.bola);
-      else if (tipo === 'grade') bolas(div, d.dezenas, s.w, s.h, lot.bola, lot.colunas || 5);
-      else if (tipo === 'trevos') bolas(div, d.trevos, s.w, s.h, lot.trevo || lot.bola);
-      else if (tipo === 'status' || tipo === 'status2') {
-        var st = statusTexto(d, tipo === 'status2' ? 4 : 0);
-        texto(div, st.t, s.h, 'forte');
-        div.className = 'slot st-' + st.c + (brilha && st.c === 'acum' ? ' pulsa' : '');
-      }
-      else if ((m = /^faixa(\d+)$/.exec(tipo))) linhaFaixa(div, lot, d, +m[1], s.h);
-      else if (tipo === 'time') texto(div, 'TIME DO CORAÇÃO: ' + (d.extra || '-'), s.h, 'forte');
-      else if (tipo === 'mes') texto(div, 'MÊS DA SORTE: ' + (d.extra || '-').toUpperCase(), s.h, 'forte');
-      else if ((m = /^bilhete(\d+)$/.exec(tipo))) {
-        var bil = (d.ordem.length ? d.ordem : d.dezenas)[+m[1]] || '';
-        texto(div, bil ? bilhete5(bil) : '', s.h * 1.05, 'bilhete');
-        div.style.color = lot.bola;
-      }
-      else if ((m = /^premio(\d+)$/.exec(tipo))) {
-        var fx = d.faixas[+m[1]], onde = (d.locais || [])[+m[1]] || '', valor = fx && fx.valor ? reais(fx.valor) : '';
-        // cidade/UF onde saiu o prêmio no lugar de "1º PRÊMIO" (o número já aparece ao lado do bilhete)
-        texto(div, onde && valor ? onde + ':  ' + valor : (onde || valor), s.h, 'forte');
-      }
-      else if (tipo === 'estimativa') {
-        texto(div, d.estimativa > 0 ? 'ESTIMATIVA PRÓXIMO: ' + reais(d.estimativa)
-          : 'PRÓXIMO SORTEIO: ' + (d.proxData ? dataCurta(d.proxData) : 'CONCURSO ' + (d.concurso + 1)), s.h, 'forte');
-        if (s.glow) s.glow.style.display = brilha && d.estimativa > 0 ? 'block' : 'none'; // acumulada: moldura piscando
-      }
-      else if (tipo.indexOf('texto:') === 0) texto(div, tipo.substr(6), s.h, 'forte');
-
-      if (tipo !== 'dezenas' && tipo !== 'dezenas2' && tipo !== 'grade' && tipo !== 'trevos') ajustar(div);
+  /* ---------- valor: tamanho da letra e números "rolando" ---------- */
+  function escreverValor(card, texto) {
+    card.num.innerHTML = '';
+    card.num.appendChild(document.createTextNode(texto));
+  }
+  function medirValor(card) {
+    // o tamanho da letra é medido com o valor final, para não "pular" durante a contagem
+    var final = card.final || '';
+    var guarda = card.num.firstChild ? card.num.firstChild.nodeValue : '';
+    escreverValor(card, final);
+    card.val.style.fontSize = Math.round(card.ph * 0.86) + 'px';
+    caber(card.val, card.pw - card.ph * 0.5);
+    escreverValor(card, guarda);
+  }
+  function medirTudo() {
+    LISTA.forEach(function (l) {
+      var c = cards[l.id];
+      medirValor(c);
+      c.jogo.style.fontSize = Math.round(c.h * 0.33) + 'px';
+      caber(c.jogo, parseFloat(c.jogo.style.width));
+      c.tag.style.fontSize = Math.round(c.h * 0.28) + 'px';
+      caber(c.tag, parseFloat(c.tag.style.width) - 10);
     });
   }
 
-  function desenharTudo() { LISTA.forEach(function (l) { desenhar(l.id); }); atualizarRodape(); }
+  var raf = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function (f) { return setTimeout(function () { f(Date.now()); }, 40); };
+  function rolar(card, de, ate) {
+    card.rolando = (card.rolando || 0) + 1;
+    var vez = card.rolando, t0 = Date.now(), dur = 1800;
+    function passo() {
+      if (vez !== card.rolando) return;
+      var p = Math.min(1, (Date.now() - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      var v = de + (ate - de) * e;
+      escreverValor(card, p < 1 ? milhar(Math.floor(v / 1000) * 1000) + ',00' : reais(ate));
+      if (p < 1) raf(passo);
+    }
+    passo();
+  }
+  function mostrarValor(card, valor, animar) {
+    var antes = card.mostrado;
+    card.mostrado = valor;
+    card.final = valor > 0 ? reais(valor) : 'APURANDO...';
+    medirValor(card);
+    card.val.className = 'valor' + (valor > 0 ? '' : ' pend');
+    if (valor > 0 && animar && CLIENTE.contagem !== false) rolar(card, antes > 0 && antes < valor ? antes : valor * 0.55, valor);
+    else { card.rolando = (card.rolando || 0) + 1; escreverValor(card, card.final); }
+  }
+
+  function modoBrilho() {
+    var b = CLIENTE.brilho;
+    if (b === false || b === 'nao') return '';
+    if (b === 'acumuladas') return 'acumuladas';
+    return 'todos';
+  }
+
+  function desenhar(lotId, animar) {
+    var card = cards[lotId], d = cache[lotId] && cache[lotId].d;
+    var modo = modoBrilho();
+    var brilha = !!(d && d.estimativa > 0 && (modo === 'todos' || (modo === 'acumuladas' && d.acumulado)));
+    card.box.className = 'card' + (brilha ? ' brilha' : '') + (CLIENTE.reflexo !== false ? ' reflexo' : '');
+    var q = d ? quando(d) : { t: '', c: '' };
+    if (d && atrasado(d) && q.c !== 'hoje') q = { t: 'APURANDO', c: 'pend' };
+    card.tag.innerHTML = '';
+    card.tag.appendChild(document.createTextNode(q.t));
+    card.tag.className = 'tag ' + q.c;
+    if (!d) { card.mostrado = null; card.final = 'CARREGANDO...'; card.val.className = 'valor pend'; escreverValor(card, card.final); medirValor(card); return; }
+    if (card.mostrado !== d.estimativa) mostrarValor(card, d.estimativa, animar);
+  }
+
+  function desenharTudo(animar) { LISTA.forEach(function (l) { desenhar(l.id, animar); }); medirTudo(); atualizarRodape(); }
+
+  // de tempos em tempos, um card por vez "rola" o valor de novo (chama atenção sem bagunçar a tela)
+  var vezRolar = 0;
+  function rolarProximo() {
+    if (CLIENTE.contagem === false) return;
+    for (var k = 0; k < LISTA.length; k++) {
+      var c = cards[LISTA[vezRolar++ % LISTA.length].id];
+      if (c.mostrado > 0) { rolar(c, c.mostrado * 0.55, c.mostrado); return; }
+    }
+  }
 
   function atualizarRodape() {
     if (!rodape) return;
@@ -677,8 +518,7 @@
     if (estado.ultimaOk) {
       t = 'Atualizado ' + (estado.ultimaOk.toDateString() === new Date().toDateString() ? 'às ' :
         estado.ultimaOk.getDate() + '/' + (estado.ultimaOk.getMonth() + 1) + ' ') + hhmm(estado.ultimaOk);
-    }
-    else t = 'Buscando resultados...';
+    } else t = 'Buscando estimativas...';
     if (estado.falhas > 0) t += '  •  ' + (estado.falhas >= LISTA.length ? 'SEM INTERNET' : estado.falhas + ' sem resposta') + ', exibindo últimos salvos';
     if (estado.proxima) t += '  •  próxima busca ' + hhmm(estado.proxima);
     rodape.innerHTML = '';
@@ -696,16 +536,14 @@
   /* ---------------- ciclo de atualização ---------------- */
   function emPico() {
     var d = new Date(), m = d.getHours() * 60 + d.getMinutes(), dia = d.getDay();
-    var lista = CFG.pico && CFG.pico.length !== undefined ? CFG.pico : [CFG.pico];
+    var lista = CFG.pico || [];
     for (var i = 0; i < lista.length; i++) {
       var p = lista[i];
-      if (!p) continue;
       if (p.dias && p.dias.length && p.dias.indexOf(dia) < 0) continue;
       if (m >= minutosDe(p.inicio) && m <= minutosDe(p.fim)) return true;
     }
     return false;
   }
-
   function agendar() {
     clearTimeout(estado.timer);
     var min = (emPico() || algumAtrasado()) ? CFG.intervaloPicoMin : CFG.intervaloNormalMin;
@@ -713,7 +551,6 @@
     estado.timer = setTimeout(atualizarTudo, min * 60000);
     atualizarRodape();
   }
-
   function atualizarTudo() {
     if (estado.ocupado) return;
     estado.ocupado = true;
@@ -733,38 +570,33 @@
       ativos++;
       buscarLoteria(lot).then(function (d) {
         var atual = cache[lot.id] && cache[lot.id].d;
-        if (!d) { falhas++; }
-        else if (!atual || d.concurso > atual.concurso ||
-                 (d.concurso === atual.concurso && JSON.stringify(d) !== JSON.stringify(atual))) {
+        if (!d) falhas++;
+        else if (!atual || d.concurso > atual.concurso || (d.concurso === atual.concurso && JSON.stringify(d) !== JSON.stringify(atual))) {
           cache[lot.id] = { d: d, em: Date.now() };
           salvarCache();
         }
-        desenhar(lot.id);
+        desenhar(lot.id, true);
       }).then(null, function () { falhas++; }).then(function () { ativos--; proxima(); });
     }
     for (var k = 0; k < PARALELO; k++) proxima();
   }
 
   function verificarRecarga() {
-    var agora = new Date();
-    var alvo = minutosDe(CFG.recarregarDiariamenteAs || '05:00');
-    var m = agora.getHours() * 60 + agora.getMinutes();
-    if (agora.toDateString() !== estado.carregadoEm.toDateString() && m >= alvo) location.reload();
+    var agora = new Date(), alvo = minutosDe(CFG.recarregarDiariamenteAs || '05:00');
+    if (agora.toDateString() !== estado.carregadoEm.toDateString() && agora.getHours() * 60 + agora.getMinutes() >= alvo) location.reload();
   }
 
   /* ---------------- proteção da tela ---------------- */
-  var PASSOS = [[0, 0], [1, 1], [2, 0], [1, -1], [0, -2], [-1, -1], [-2, 0], [-1, 1], [0, 2]];
-  var passo = 0;
+  var PASSOS = [[0, 0], [1, 1], [2, 0], [1, -1], [0, -2], [-1, -1], [-2, 0], [-1, 1], [0, 2]], passo = 0;
   function deslocar() {
-    var p = CFG.protecaoTela || {}, m = p.deslocamentoPx || 0;
+    var m = (CFG.protecaoTela || {}).deslocamentoPx || 0;
     if (!m) return;
     passo = (passo + 1) % PASSOS.length;
     desloc.x = PASSOS[passo][0] * m / 2; desloc.y = PASSOS[passo][1] * m / 2;
     escala();
   }
   function verificarCortina() {
-    var hor = CFG.protecaoTela && CFG.protecaoTela.telaPretaHorario;
-    var ligar = false;
+    var hor = CFG.protecaoTela && CFG.protecaoTela.telaPretaHorario, ligar = false;
     if (hor && hor.de && hor.ate) {
       var d = new Date(), m = d.getHours() * 60 + d.getMinutes(), a = minutosDe(hor.de), b = minutosDe(hor.ate);
       ligar = a <= b ? (m >= a && m < b) : (m >= a || m < b);
@@ -774,17 +606,14 @@
 
   window.forceRefresh = function () {
     cortina.style.display = 'none';
-    mostrarAviso('Atualizando resultados...');
+    mostrarAviso('Atualizando estimativas...');
     clearTimeout(estado.timer);
     atualizarTudo();
   };
-
-
   window.addEventListener('resize', escala);
-
   window.carregarFonte = carregarFonte; // usado pela tela de Configurações (prévia das fontes)
 
-  /** Liga o painel. "cliente" = { nome, subtitulo, logoCaixa, fonte, fonteTitulos, fonteNome, corNome } */
+  /** Liga o painel com a personalização da lotérica. */
   window.iniciarPainel = function (cliente) {
     if (stage) return;
     CLIENTE = cliente || CFG.cliente || {};
@@ -795,18 +624,17 @@
     montar();
     escala();
     aplicarFontes();
-    desenharTudo();
+    desenharTudo(true);
     atualizarTudo();
     verificarCortina();
     setInterval(function () {
-      atualizarRodape(); verificarRecarga(); verificarCortina();
-      LISTA.forEach(function (l) { var c = cache[l.id]; if (c && c.d && c.d.proxData) desenhar(l.id); });
-      // se algo ficou atrasado no meio de um intervalo longo, antecipa a próxima busca
+      atualizarRodape(); verificarRecarga(); verificarCortina(); escreverData();
+      LISTA.forEach(function (l) { desenhar(l.id, true); }); // HOJE / AMANHÃ mudam à meia-noite
       if (algumAtrasado() && estado.proxima && estado.proxima - Date.now() > CFG.intervaloPicoMin * 60000 && !estado.ocupado) {
         clearTimeout(estado.timer); atualizarTudo();
       }
     }, 60000);
+    setInterval(rolarProximo, 20000);
     setInterval(deslocar, ((CFG.protecaoTela && CFG.protecaoTela.intervaloMin) || 4) * 60000);
   };
-
 })();

@@ -66,7 +66,7 @@ class AtualizadorApk {
         JSONArray assets = j.optJSONArray("assets");
         if (assets != null) for (int i = 0; i < assets.length(); i++) {
             JSONObject a = assets.getJSONObject(i);
-            if ("painel-loterias.apk".equals(a.optString("name"))) url = a.optString("browser_download_url");
+            if ("painel-estimativas.apk".equals(a.optString("name"))) url = a.optString("browser_download_url");
         }
         if (codigo <= BuildConfig.VERSION_CODE || url.length() == 0) { ouvinte.jaAtualizado(); return; }
 
