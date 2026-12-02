@@ -3,7 +3,7 @@ plugins {
 }
 
 // Número da versão = número da execução no GitHub Actions (sobe sozinho a cada build)
-def numeroBuild = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+def numeroBuild = (System.getenv("NUMERO_VERSAO") ?: System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
 // Repositório de onde a TV baixa as atualizações do painel (preenchido sozinho pelo GitHub)
 def repositorio = System.getenv("GITHUB_REPOSITORY") ?: "akhi77777/APPTVESTIMATIVAS"
 

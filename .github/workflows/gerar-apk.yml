@@ -41,6 +41,10 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      # As tags v1.0.4 a v1.0.11 vieram copiadas do Painel de Resultados: a numeração deste app começa em 101
+      - name: Numero da versao
+        run: echo "NUMERO_VERSAO=$((GITHUB_RUN_NUMBER + 100))" >> "$GITHUB_ENV"
+
       - name: Compilar o app
         run: gradle :app:assembleRelease --no-daemon --stacktrace
 
@@ -56,8 +60,8 @@ jobs:
       - name: Publicar na página de Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Painel de Estimativas v1.0.${{ github.run_number }}
+          tag_name: v1.0.${{ env.NUMERO_VERSAO }}
+          name: Painel de Estimativas v1.0.${{ env.NUMERO_VERSAO }}
           body: |
             Link fixo para instalar na TV (app Downloader):
             https://github.com/${{ github.repository }}/releases/latest/download/painel-estimativas.apk
