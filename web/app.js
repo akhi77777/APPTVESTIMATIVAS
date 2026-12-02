@@ -356,7 +356,7 @@
   function aplicarFontes() {
     var base = "'Roboto Condensed', 'sans-serif-condensed', Roboto, Arial, sans-serif";
     var tit = "'Nunito', 'sans-serif', Arial, sans-serif";
-    var css = '.stage .valor, .stage .tag, .stage .data, .stage .rodape { font-family: ' + familia(CLIENTE.fonte, base) + '; }\n' +
+    var css = '.stage .valor, .stage .tag, .stage .data, .stage .rodape, .stage .letreiro { font-family: ' + familia(CLIENTE.fonte, base) + '; }\n' +
       '.stage .jogo { font-family: ' + familia(CLIENTE.fonteTitulos, tit) + '; }\n' +
       '.stage .centro .nome, .stage .centro .subtitulo { font-family: ' + familia(CLIENTE.fonteNome || CLIENTE.fonteTitulos, tit) + '; }\n';
     var st = el('style', null, document.head);
@@ -418,6 +418,27 @@
     }, 10 * 60000);
   };
 
+  /* ---------- letreiro: o recado da lotérica correndo embaixo ---------- */
+  var LETREIRO_H = 38;
+  function montarLetreiro(texto, x, y, w, h) {
+    var faixa = el('div', 'letreiro', stage);
+    px(faixa, x, y, w, h);
+    faixa.style.borderRadius = (h / 2) + 'px';
+    var trilho = el('div', 'letreiro-trilho', faixa);
+    trilho.style.lineHeight = h + 'px';
+    trilho.style.fontSize = Math.round(h * 0.66) + 'px';
+    // o texto se repete até passar do dobro da largura; a animação anda metade do trilho e volta sem emenda
+    var metade = el('span', 'letreiro-metade', trilho), n = 0;
+    do {
+      var t = el('span', 'letreiro-txt', metade); t.appendChild(document.createTextNode(texto.toUpperCase()));
+      el('span', 'letreiro-estrela', metade).appendChild(document.createTextNode('★'));
+      n++;
+    } while (larguraTexto(metade) < w && n < 30);
+    trilho.appendChild(metade.cloneNode(true));
+    var dur = Math.max(8, larguraTexto(metade) / 110); // cerca de 110 px por segundo
+    trilho.style.webkitAnimationDuration = trilho.style.animationDuration = dur.toFixed(1) + 's';
+  }
+
   function montar() {
     fundoEl = el('div', 'fundo', document.body);
     window.trocarFundo(CLIENTE.fundo);
@@ -426,7 +447,9 @@
     var cw = (W - 2 * g.margem - (cols.length - 1) * g.espaco) / cols.length;
     var nlin = 0;
     cols.forEach(function (c) { nlin = Math.max(nlin, c.length); });
-    var lh = (H - g.topo - g.base - (nlin - 1) * g.entreLinhas) / nlin;
+    var recado = String(CLIENTE.recado || '').replace(/^\s+|\s+$/g, '');
+    var base = recado ? g.base + LETREIRO_H + 8 : g.base; // o letreiro ocupa uma faixa embaixo
+    var lh = (H - g.topo - base - (nlin - 1) * g.entreLinhas) / nlin;
     cols.forEach(function (col, ci) {
       var x = Math.round(g.margem + ci * (cw + g.espaco)), w = Math.round(cw);
       col.forEach(function (id, i) {
@@ -435,6 +458,7 @@
         else { CFG.loterias[id].id = id; montarCard(CFG.loterias[id], x, y, w, h); }
       });
     });
+    if (recado) montarLetreiro(recado, g.margem, H - g.base - LETREIRO_H, W - 2 * g.margem, LETREIRO_H);
     rodape = el('div', 'rodape', stage);
     rodape.style.top = (H - g.base + 3) + 'px';
     if (!CFG.mostrarRodape) rodape.style.display = 'none';

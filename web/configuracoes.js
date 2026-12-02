@@ -64,6 +64,7 @@
       { tipo: 'texto', id: 'nome1', rotulo: 'Nome da lotérica', valor: partes[0] || '' },
       { tipo: 'texto', id: 'nome2', rotulo: '2ª linha do nome (opcional)', valor: partes.slice(1).join(' ') },
       { tipo: 'texto', id: 'subtitulo', rotulo: 'Linha pequena (opcional)', valor: rascunho.subtitulo || '' },
+      { tipo: 'texto', id: 'recado', rotulo: 'Letreiro (vazio = sem letreiro)', valor: rascunho.recado || '' },
       { tipo: 'fonte', id: 'fonteNome', rotulo: 'Fonte do nome' },
       { tipo: 'fonte', id: 'fonte', rotulo: 'Fonte dos valores' },
       { tipo: 'fonte', id: 'fonteTitulos', rotulo: 'Fonte dos jogos' },
@@ -152,6 +153,7 @@
     itens.forEach(function (it) { if (it.tipo === 'texto') v[it.id] = String(it.valor || '').replace(/\|/g, ' ').trim(); });
     rascunho.nome = (v.nome1 || 'SUA LOTÉRICA') + (v.nome2 ? '|' + v.nome2 : '');
     rascunho.subtitulo = v.subtitulo;
+    rascunho.recado = v.recado;
   }
 
   function abrir() {
@@ -171,7 +173,7 @@
         it.input = el('input', null, it.valorEl);
         it.input.type = 'text';
         it.input.value = it.valor;
-        it.input.maxLength = 40;
+        it.input.maxLength = it.id === 'recado' ? 120 : 40;
       } else if (it.tipo === 'sozinho') {
         it.valorEl = el('div', 'cfg-valor', it.el);
         desenharValor(it);
