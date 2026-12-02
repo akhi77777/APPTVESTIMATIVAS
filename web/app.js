@@ -166,6 +166,15 @@
     stage.style.transform = t;
   }
 
+  function svgEstrela() {
+    var p = [], n = 18;
+    for (var i = 0; i < n * 2; i++) {
+      var r = i % 2 ? 41 : 50, a = Math.PI * i / n;
+      p.push((r * Math.cos(a)).toFixed(1) + ',' + (r * Math.sin(a)).toFixed(1));
+    }
+    return '<svg viewBox="-51 -51 102 102"><polygon points="' + p.join(' ') + '" fill="#ffd200" stroke="#fff6b0" stroke-width="1.5"/></svg>';
+  }
+
   var nCards = 0;
   function montarCard(lot, x, y, w, h) {
     var card = { lot: lot, w: w, h: h, mostrado: null };
@@ -222,6 +231,21 @@
     nCards++;
 
     card.box = box; card.tag = tag; card.val = val; card.num = num; card.jogo = jogo; card.ph = ph; card.pw = pw;
+
+    // selo "ACUMULOU!": estrela girando com o miolo pulsando, por cima da ponta esquerda do card
+    var sd = Math.round(h * 0.92), cx = Math.round(h * 0.3), cy = Math.round(h / 2);
+    var selo = el('div', 'selo', stage);
+    px(selo, x + cx - Math.round(sd / 2), y + cy - Math.round(sd / 2), sd, sd);
+    el('div', 'selo-raios', selo).innerHTML = svgEstrela();
+    var miolo = el('div', 'selo-miolo', selo);
+    miolo.style.lineHeight = Math.round(sd * 0.8) + 'px';
+    miolo.appendChild(document.createTextNode('ACUMULOU!'));
+    miolo.style.fontSize = Math.round(sd * 0.118) + 'px';
+    var jl = Math.round(h * 0.32), jl2 = cx + Math.round(sd / 2) + 2;
+    card.jogoNormal = [jl, tl - jl - 8]; card.jogoSelo = [jl2, tl - jl2 - 8]; // com o selo, o nome do jogo anda para a direita
+    atrasoAnim(miolo, (-(nCards * 0.37) % 1.1).toFixed(2) + 's');
+    card.selo = selo;
+    card.reserva = cx + Math.round(sd / 2) - pl + 4; // parte da barra do valor coberta pelo selo
     cards[lot.id] = card;
   }
 
@@ -442,18 +466,24 @@
     var guarda = card.num.firstChild ? card.num.firstChild.nodeValue : '';
     escreverValor(card, final);
     card.val.style.fontSize = Math.round(card.ph * 0.86) + 'px';
-    caber(card.val, card.pw - card.ph * 0.5);
+    caber(card.val, card.pw - card.ph * 0.5 - (card.comSelo ? card.reserva : 0));
     escreverValor(card, guarda);
   }
   function medirTudo() {
     LISTA.forEach(function (l) {
       var c = cards[l.id];
       medirValor(c);
-      c.jogo.style.fontSize = Math.round(c.h * 0.33) + 'px';
-      caber(c.jogo, parseFloat(c.jogo.style.width));
+      medirJogo(c);
       c.tag.style.fontSize = Math.round(c.h * 0.28) + 'px';
       caber(c.tag, parseFloat(c.tag.style.width) - 10);
     });
+  }
+
+  function medirJogo(c) {
+    var j = c.comSelo ? c.jogoSelo : c.jogoNormal;
+    c.jogo.style.left = j[0] + 'px'; c.jogo.style.width = j[1] + 'px';
+    c.jogo.style.fontSize = Math.round(c.h * 0.33) + 'px';
+    caber(c.jogo, j[1]);
   }
 
   var raf = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function (f) { return setTimeout(function () { f(Date.now()); }, 40); };
@@ -491,6 +521,10 @@
     var modo = modoBrilho();
     var brilha = !!(d && d.estimativa > 0 && (modo === 'todos' || (modo === 'acumuladas' && d.acumulado)));
     card.box.className = 'card' + (brilha ? ' brilha' : '') + (CLIENTE.reflexo !== false ? ' reflexo' : '');
+    var temSelo = !!(d && d.acumulado && d.estimativa > 0 && CLIENTE.selo !== false), mudouSelo = temSelo !== !!card.comSelo;
+    card.comSelo = temSelo;
+    card.selo.style.visibility = temSelo ? 'visible' : 'hidden';
+    card.val.style.left = temSelo ? card.reserva + 'px' : '0';
     var q = d ? quando(d) : { t: '', c: '' };
     if (d && atrasado(d) && q.c !== 'hoje') q = { t: 'APURANDO', c: 'pend' };
     card.tag.innerHTML = '';
@@ -498,6 +532,8 @@
     card.tag.className = 'tag ' + q.c;
     if (!d) { card.mostrado = null; card.final = 'CARREGANDO...'; card.val.className = 'valor pend'; escreverValor(card, card.final); medirValor(card); return; }
     if (card.mostrado !== d.estimativa) mostrarValor(card, d.estimativa, animar);
+    else if (mudouSelo) medirValor(card);
+    if (mudouSelo) medirJogo(card);
   }
 
   function desenharTudo(animar) { LISTA.forEach(function (l) { desenhar(l.id, animar); }); medirTudo(); atualizarRodape(); }

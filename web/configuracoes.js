@@ -70,6 +70,7 @@
       { tipo: 'opcao', id: 'logoCaixa', rotulo: 'Logo "loterias CAIXA"', valores: [true, false], textos: ['Mostrar', 'Esconder'] },
       { tipo: 'opcao', id: 'brilho', rotulo: 'Brilho nos valores', valores: ['todos', 'acumuladas', false],
         textos: ['Em todos os jogos', 'Só nas acumuladas', 'Desligado'] },
+      { tipo: 'opcao', id: 'selo', rotulo: 'Selo "ACUMULOU!"', valores: [true, false], textos: ['Ligado', 'Desligado'] },
       { tipo: 'opcao', id: 'reflexo', rotulo: 'Reflexo nos cards', valores: [true, false], textos: ['Ligado', 'Desligado'] },
       { tipo: 'opcao', id: 'contagem', rotulo: 'Valores rolando', valores: [true, false], textos: ['Ligado', 'Desligado'] },
       { tipo: 'opcao', id: 'fundo', rotulo: 'Fundo animado', valores: ['luzes', 'bolhas', 'raios', 'respirar', 'reflexo', 'aleatorio', 'nenhum'],
@@ -99,7 +100,7 @@
 
   function valorOpcao(it) {
     var atual = rascunho[it.id];
-    if (it.id === 'logoCaixa' || it.id === 'reflexo' || it.id === 'contagem') atual = atual !== false;
+    if (it.id === 'logoCaixa' || it.id === 'reflexo' || it.id === 'contagem' || it.id === 'selo') atual = atual !== false;
     if (it.id === 'brilho') atual = (atual === false || atual === 'acumuladas') ? atual : 'todos';
     for (var i = 0; i < it.valores.length; i++) if (JSON.stringify(it.valores[i]) === JSON.stringify(atual === undefined ? null : atual)) return i;
     return 0;
