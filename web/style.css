@@ -68,6 +68,10 @@ html, body {
 }
 .data-dia { font-weight: 700; color: #0b2b8c; line-height: 1.05; letter-spacing: 1px; }
 .data-num { font-weight: 800; line-height: 1.05; white-space: nowrap; }
+.data-linha { font-weight: 800; line-height: 1.1; white-space: nowrap; margin-top: 2px; }
+.data-hora { color: #0d0d0d; }
+.data-sep { color: #9aa6c0; padding: 0 0.3em; }
+.data-temp { color: #e35d00; }
 .cortina { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #000; display: none; z-index: 10; }
 
 /* ---------- animações dos valores ---------- */
@@ -118,21 +122,19 @@ html, body {
 @-webkit-keyframes correr { from { -webkit-transform: translateX(0); } to { -webkit-transform: translateX(-50%); } }
 @keyframes correr { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
-/* selo "ACUMULOU!" */
-.selo { position: absolute; z-index: 6; visibility: hidden; pointer-events: none; }
-.selo-raios { position: absolute; left: 0; top: 0; right: 0; bottom: 0;
-  -webkit-animation: girar 12s linear infinite; animation: girar 12s linear infinite; will-change: transform;
-  -webkit-filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45)); filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45)); }
-.selo-raios svg { width: 100%; height: 100%; display: block; }
-.selo-miolo {
-  position: absolute; left: 10%; top: 10%; width: 80%; height: 80%; border-radius: 50%; box-sizing: border-box;
-  background: #e3001b; border: 2px solid #fff; color: #fff; text-align: center; white-space: nowrap;
-  font-family: 'Roboto Condensed', 'sans-serif-condensed', Arial, sans-serif; font-weight: 800; letter-spacing: -0.3px;
-  -webkit-transform: rotate(-12deg); transform: rotate(-12deg);
-  -webkit-animation: pulsarSelo 1.1s ease-in-out infinite alternate; animation: pulsarSelo 1.1s ease-in-out infinite alternate;
+/* "ACUMULOU!" em vermelho ao lado do nome do jogo */
+.acumulou { position: absolute; z-index: 3; display: none; white-space: nowrap; text-align: center; overflow: visible; }
+.card.acum .acumulou { display: block; }
+.acumulou-txt {
+  display: inline-block; color: #e3001b; font-weight: 900; letter-spacing: 0.5px; line-height: 1;
+  font-family: 'Nunito', 'sans-serif', Arial, sans-serif;
+  text-shadow: 2px 0 0 #fff, -2px 0 0 #fff, 0 2px 0 #fff, 0 -2px 0 #fff, 2px 2px 0 #fff, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff,
+    0 4px 6px rgba(0, 0, 0, 0.45);
+  -webkit-transform: rotate(-8deg); transform: rotate(-8deg);
+  -webkit-animation: pulsarAcum 1s ease-in-out infinite alternate; animation: pulsarAcum 1s ease-in-out infinite alternate;
 }
-@-webkit-keyframes pulsarSelo { from { -webkit-transform: rotate(-12deg) scale(0.9); } to { -webkit-transform: rotate(-12deg) scale(1.08); } }
-@keyframes pulsarSelo { from { transform: rotate(-12deg) scale(0.9); } to { transform: rotate(-12deg) scale(1.08); } }
+@-webkit-keyframes pulsarAcum { from { -webkit-transform: rotate(-8deg) scale(0.93); } to { -webkit-transform: rotate(-8deg) scale(1.07); } }
+@keyframes pulsarAcum { from { transform: rotate(-8deg) scale(0.93); } to { transform: rotate(-8deg) scale(1.07); } }
 
 /* ---------- fundo animado (escolhido nas configurações) ---------- */
 .stage { z-index: 1; }

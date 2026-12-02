@@ -9,10 +9,15 @@
   var CACHE_KEY = 'painel_estimativas_v1';
   var W = 1366, H = 768;
   var DIAS = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'];
+  // Hora certa de Brasília, pega da internet (o relógio de TV antiga costuma estar errado).
+  // desvio = quanto somar ao relógio da TV para chegar na hora de Brasília.
+  var desvio = 0;
+  try { desvio = +localStorage.getItem('painel_estimativas_v1_desvio') || 0; } catch (e) {}
+  function agora() { return new Date(Date.now() + desvio); }
 
   var cache = lerCache();
   var cards = {};
-  var estado = { ocupado: false, timer: null, proxima: null, ultimaOk: null, falhas: 0, carregadoEm: new Date() };
+  var estado = { ocupado: false, timer: null, proxima: null, ultimaOk: null, falhas: 0, carregadoEm: agora() };
   try { var ok0 = +localStorage.getItem(CACHE_KEY + '_ok'); if (ok0) estado.ultimaOk = new Date(ok0); } catch (e) {}
   var stage, rodape, aviso, cortina, desloc = { x: 0, y: 0 };
   var CLIENTE = {};
@@ -105,7 +110,7 @@
   function atrasado(d) {
     var e = sorteioEsperado(d);
     if (!e) return false;
-    var passou = (Date.now() - e.getTime()) / 60000;
+    var passou = (agora().getTime() - e.getTime()) / 60000;
     return passou >= (CFG.atrasoMin || 60) && passou <= (CFG.atrasoMaxHoras || 72) * 60;
   }
   function algumAtrasado() {
@@ -147,7 +152,7 @@
   function quando(d) {
     var dt = parseData(d && d.proxData);
     if (!dt) return { t: '', c: '' };
-    var hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    var hoje = agora(); hoje.setHours(0, 0, 0, 0);
     var dias = Math.round((dt.getTime() - hoje.getTime()) / 86400000);
     if (dias < 0) return { t: 'APURANDO', c: 'pend' };
     if (dias === 0) return { t: 'HOJE', c: 'hoje' };
@@ -164,15 +169,6 @@
     var t = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
     stage.style.webkitTransform = t;
     stage.style.transform = t;
-  }
-
-  function svgEstrela() {
-    var p = [], n = 18;
-    for (var i = 0; i < n * 2; i++) {
-      var r = i % 2 ? 41 : 50, a = Math.PI * i / n;
-      p.push((r * Math.cos(a)).toFixed(1) + ',' + (r * Math.sin(a)).toFixed(1));
-    }
-    return '<svg viewBox="-51 -51 102 102"><polygon points="' + p.join(' ') + '" fill="#ffd200" stroke="#fff6b0" stroke-width="1.5"/></svg>';
   }
 
   var nCards = 0;
@@ -232,20 +228,16 @@
 
     card.box = box; card.tag = tag; card.val = val; card.num = num; card.jogo = jogo; card.ph = ph; card.pw = pw;
 
-    // selo "ACUMULOU!": estrela girando com o miolo pulsando, por cima da ponta esquerda do card
-    var sd = Math.round(h * 0.92), cx = Math.round(h * 0.3), cy = Math.round(h / 2);
-    var selo = el('div', 'selo', stage);
-    px(selo, x + cx - Math.round(sd / 2), y + cy - Math.round(sd / 2), sd, sd);
-    el('div', 'selo-raios', selo).innerHTML = svgEstrela();
-    var miolo = el('div', 'selo-miolo', selo);
-    miolo.style.lineHeight = Math.round(sd * 0.8) + 'px';
-    miolo.appendChild(document.createTextNode('ACUMULOU!'));
-    miolo.style.fontSize = Math.round(sd * 0.118) + 'px';
-    var jl = Math.round(h * 0.32), jl2 = cx + Math.round(sd / 2) + 2;
-    card.jogoNormal = [jl, tl - jl - 8]; card.jogoSelo = [jl2, tl - jl2 - 8]; // com o selo, o nome do jogo anda para a direita
-    atrasoAnim(miolo, (-(nCards * 0.37) % 1.1).toFixed(2) + 's');
-    card.selo = selo;
-    card.reserva = cx + Math.round(sd / 2) - pl + 4; // parte da barra do valor coberta pelo selo
+    // "ACUMULOU!" em vermelho, inclinado, ao lado do nome do jogo (só nos acumulados)
+    var acum = el('div', 'acumulou', box);
+    px(acum, 0, Math.round(h * 0.03), 10, pt - Math.round(h * 0.03));
+    acum.style.lineHeight = (pt - Math.round(h * 0.03)) + 'px';
+    var acTxt = el('span', 'acumulou-txt', acum);
+    acTxt.appendChild(document.createTextNode('ACUMULOU!'));
+    atrasoAnim(acTxt, (-(nCards * 0.31) % 1).toFixed(2) + 's');
+    card.acum = acum; card.acTxt = acTxt; card.tl = tl;
+    var jl = Math.round(h * 0.32);
+    card.jogoNormal = [jl, tl - jl - 8];
     cards[lot.id] = card;
   }
 
@@ -275,24 +267,99 @@
       lc.style.backgroundSize = (544 * esc) + 'px ' + (176 * esc) + 'px';
       lc.style.backgroundPosition = ((lw - 515 * esc) / 2 - 13 * esc) + 'px ' + ((hCaixa - 64 * esc) / 2 - 98 * esc) + 'px';
     }
-    var dh = Math.round(h * 0.56);
+    var dh = Math.round(h * 0.94);
     var dp = el('div', 'data', c);
     px(dp, lw + 10, Math.round((h - dh) / 2), dw, dh);
-    dp.style.borderRadius = (dh / 2) + 'px';
+    dp.style.borderRadius = Math.round(dh * 0.24) + 'px';
     var dd = el('div', 'data-dia', dp), dn = el('div', 'data-num', dp);
-    dataCentro = { dia: dd, num: dn, h: dh, w: dw };
+    // embaixo da data: hora e temperatura da cidade
+    var dl = el('div', 'data-linha', dp), dhora = el('span', 'data-hora', dl), dsep = el('span', 'data-sep', dl), dtemp = el('span', 'data-temp', dl);
+    dataCentro = { dia: dd, num: dn, linha: dl, hora: dhora, sep: dsep, temp: dtemp, h: dh, w: dw };
     escreverData();
     ajustarNome();
   }
   function escreverData() {
     if (!dataCentro) return;
-    var d = new Date();
+    var d = agora();
     dataCentro.dia.innerHTML = ''; dataCentro.num.innerHTML = '';
     dataCentro.dia.appendChild(document.createTextNode(DIAS[d.getDay()]));
     dataCentro.num.appendChild(document.createTextNode(z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear()));
-    dataCentro.dia.style.fontSize = Math.round(dataCentro.h * 0.26) + 'px';
-    dataCentro.num.style.fontSize = Math.round(dataCentro.h * 0.46) + 'px';
+    dataCentro.dia.style.fontSize = Math.round(dataCentro.h * 0.16) + 'px';
+    dataCentro.num.style.fontSize = Math.round(dataCentro.h * 0.28) + 'px';
     caber(dataCentro.num, dataCentro.w - 24);
+    escreverHora();
+  }
+  function escreverHora() {
+    if (!dataCentro) return;
+    var d = agora(), c = dataCentro;
+    c.hora.innerHTML = ''; c.sep.innerHTML = ''; c.temp.innerHTML = '';
+    c.hora.appendChild(document.createTextNode(hhmm(d)));
+    if (clima.temp !== null) {
+      c.sep.appendChild(document.createTextNode('•'));
+      c.temp.appendChild(document.createTextNode(clima.temp + '°C'));
+    }
+    c.linha.style.fontSize = Math.round(c.h * 0.25) + 'px';
+    caber(c.linha, c.w - 24);
+  }
+
+  /* ---------- hora certa pela internet ---------- */
+  var FONTES_HORA = [
+    'https://timeapi.io/api/time/current/zone?timeZone=America%2FSao_Paulo',
+    'https://worldtimeapi.org/api/timezone/America/Sao_Paulo'
+  ];
+  function sincronizarHora(i) {
+    i = i || 0;
+    if (i >= FONTES_HORA.length) return; // nenhuma respondeu: fica com o relógio da TV
+    var t0 = Date.now();
+    httpGet(FONTES_HORA[i]).then(function (j) {
+      // "2026-12-02T00:14:23..." = hora de Brasília
+      var m = /(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/.exec((j && (j.dateTime || j.datetime)) || '');
+      if (!m) throw new Error('sem hora');
+      var t1 = Date.now();
+      var brasilia = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime() + (t1 - t0) / 2;
+      desvio = Math.round(brasilia - t1);
+      try { localStorage.setItem('painel_estimativas_v1_desvio', String(desvio)); } catch (e) {}
+      escreverData();
+      LISTA.forEach(function (l) { desenhar(l.id, false); }); // HOJE / AMANHÃ com a data certa
+    }).then(null, function () { sincronizarHora(i + 1); });
+  }
+
+  /* ---------- temperatura da cidade (Open-Meteo: grátis, sem cadastro) ---------- */
+  var clima = { temp: null, cidade: '', lat: null, lon: null };
+  var UFS = { AC: 'Acre', AL: 'Alagoas', AP: 'Amapá', AM: 'Amazonas', BA: 'Bahia', CE: 'Ceará', DF: 'Distrito Federal',
+    ES: 'Espírito Santo', GO: 'Goiás', MA: 'Maranhão', MT: 'Mato Grosso', MS: 'Mato Grosso do Sul', MG: 'Minas Gerais',
+    PA: 'Pará', PB: 'Paraíba', PR: 'Paraná', PE: 'Pernambuco', PI: 'Piauí', RJ: 'Rio de Janeiro', RN: 'Rio Grande do Norte',
+    RS: 'Rio Grande do Sul', RO: 'Rondônia', RR: 'Roraima', SC: 'Santa Catarina', SP: 'São Paulo', SE: 'Sergipe', TO: 'Tocantins' };
+  function acharCidade(texto) {
+    // aceita "Cidade", "Cidade - UF", "Cidade/UF" ou "Cidade, UF"
+    var partes = texto.split(/\s*[,\/]\s*|\s+-\s+/), nome = partes[0], uf = (partes[1] || '').toUpperCase();
+    var guardado = null;
+    try { guardado = JSON.parse(localStorage.getItem(CACHE_KEY + '_cidade') || 'null'); } catch (e) {}
+    if (guardado && guardado.texto === texto) return Promise.resolve(guardado);
+    return httpGet('https://geocoding-api.open-meteo.com/v1/search?count=10&language=pt&format=json&name=' + encodeURIComponent(nome))
+      .then(function (j) {
+        var lista = (j && j.results) || [], achou = null;
+        for (var i = 0; i < lista.length && !achou; i++) {
+          var r = lista[i];
+          if (r.country_code === 'BR' && (!uf || !UFS[uf] || r.admin1 === UFS[uf])) achou = r;
+        }
+        if (!achou) achou = lista[0];
+        if (!achou) return null;
+        var g = { texto: texto, lat: achou.latitude, lon: achou.longitude };
+        try { localStorage.setItem(CACHE_KEY + '_cidade', JSON.stringify(g)); } catch (e) {}
+        return g;
+      });
+  }
+  function atualizarClima() {
+    var texto = String(CLIENTE.cidade || '').replace(/^\s+|\s+$/g, '');
+    if (!texto) { clima.temp = null; escreverHora(); return; }
+    acharCidade(texto).then(function (g) {
+      if (!g) return null;
+      return httpGet('https://api.open-meteo.com/v1/forecast?current=temperature_2m&timezone=auto&latitude=' + g.lat + '&longitude=' + g.lon);
+    }).then(function (j) {
+      var t = j && j.current && j.current.temperature_2m;
+      if (typeof t === 'number') { clima.temp = Math.round(t); escreverHora(); }
+    }).then(null, function () { /* sem internet: mantém a última temperatura */ });
   }
   function escreverNome(linhas) {
     var e = nomeCentro.el;
@@ -490,7 +557,7 @@
     var guarda = card.num.firstChild ? card.num.firstChild.nodeValue : '';
     escreverValor(card, final);
     card.val.style.fontSize = Math.round(card.ph * 0.86) + 'px';
-    caber(card.val, card.pw - card.ph * 0.5 - (card.comSelo ? card.reserva : 0));
+    caber(card.val, card.pw - card.ph * 0.5);
     escreverValor(card, guarda);
   }
   function medirTudo() {
@@ -504,10 +571,20 @@
   }
 
   function medirJogo(c) {
-    var j = c.comSelo ? c.jogoSelo : c.jogoNormal;
-    c.jogo.style.left = j[0] + 'px'; c.jogo.style.width = j[1] + 'px';
+    var L = c.jogoNormal[0], larg = c.jogoNormal[1];
+    c.jogo.style.left = L + 'px'; c.jogo.style.width = larg + 'px';
     c.jogo.style.fontSize = Math.round(c.h * 0.33) + 'px';
-    caber(c.jogo, j[1]);
+    if (!c.comAcum) { caber(c.jogo, larg); return; }
+    // nome + "ACUMULOU!" lado a lado; o conjunto usa da ponta esquerda do card até um pouco por cima da aba
+    L = Math.round(c.h * 0.2); larg = c.tl + Math.round(c.h * 0.06) - L;
+    c.acTxt.style.fontSize = Math.round(c.h * 0.19) + 'px';
+    var la = c.acTxt.offsetWidth, vao = 8, cabe = larg - la - vao;
+    c.jogo.style.width = cabe + 'px';
+    caber(c.jogo, cabe);
+    var ln = Math.min(cabe, Math.ceil(larguraTexto(c.jogo)) + 2);
+    var x0 = Math.round(L + (larg - ln - vao - la) / 2);
+    c.jogo.style.left = x0 + 'px'; c.jogo.style.width = ln + 'px';
+    c.acum.style.left = (x0 + ln + vao) + 'px'; c.acum.style.width = (la + 4) + 'px';
   }
 
   var raf = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function (f) { return setTimeout(function () { f(Date.now()); }, 40); };
@@ -545,10 +622,9 @@
     var modo = modoBrilho();
     var brilha = !!(d && d.estimativa > 0 && (modo === 'todos' || (modo === 'acumuladas' && d.acumulado)));
     card.box.className = 'card' + (brilha ? ' brilha' : '') + (CLIENTE.reflexo !== false ? ' reflexo' : '');
-    var temSelo = !!(d && d.acumulado && d.estimativa > 0 && CLIENTE.selo !== false), mudouSelo = temSelo !== !!card.comSelo;
-    card.comSelo = temSelo;
-    card.selo.style.visibility = temSelo ? 'visible' : 'hidden';
-    card.val.style.left = temSelo ? card.reserva + 'px' : '0';
+    var temSelo = !!(d && d.acumulado && d.estimativa > 0 && CLIENTE.selo !== false);
+    if (temSelo) card.box.className += ' acum';
+    if (temSelo !== !!card.comAcum) { card.comAcum = temSelo; medirJogo(card); }
     var q = d ? quando(d) : { t: '', c: '' };
     if (d && atrasado(d) && q.c !== 'hoje') q = { t: 'APURANDO', c: 'pend' };
     card.tag.innerHTML = '';
@@ -556,8 +632,6 @@
     card.tag.className = 'tag ' + q.c;
     if (!d) { card.mostrado = null; card.final = 'CARREGANDO...'; card.val.className = 'valor pend'; escreverValor(card, card.final); medirValor(card); return; }
     if (card.mostrado !== d.estimativa) mostrarValor(card, d.estimativa, animar);
-    else if (mudouSelo) medirValor(card);
-    if (mudouSelo) medirJogo(card);
   }
 
   function desenharTudo(animar) { LISTA.forEach(function (l) { desenhar(l.id, animar); }); medirTudo(); atualizarRodape(); }
@@ -576,7 +650,7 @@
     if (!rodape) return;
     var t;
     if (estado.ultimaOk) {
-      t = 'Atualizado ' + (estado.ultimaOk.toDateString() === new Date().toDateString() ? 'às ' :
+      t = 'Atualizado ' + (estado.ultimaOk.toDateString() === agora().toDateString() ? 'às ' :
         estado.ultimaOk.getDate() + '/' + (estado.ultimaOk.getMonth() + 1) + ' ') + hhmm(estado.ultimaOk);
     } else t = 'Buscando estimativas...';
     if (estado.falhas > 0) t += '  •  ' + (estado.falhas >= LISTA.length ? 'SEM INTERNET' : estado.falhas + ' sem resposta') + ', exibindo últimos salvos';
@@ -595,7 +669,7 @@
 
   /* ---------------- ciclo de atualização ---------------- */
   function emPico() {
-    var d = new Date(), m = d.getHours() * 60 + d.getMinutes(), dia = d.getDay();
+    var d = agora(), m = d.getHours() * 60 + d.getMinutes(), dia = d.getDay();
     var lista = CFG.pico || [];
     for (var i = 0; i < lista.length; i++) {
       var p = lista[i];
@@ -607,7 +681,7 @@
   function agendar() {
     clearTimeout(estado.timer);
     var min = (emPico() || algumAtrasado()) ? CFG.intervaloPicoMin : CFG.intervaloNormalMin;
-    estado.proxima = new Date(Date.now() + min * 60000);
+    estado.proxima = new Date(agora().getTime() + min * 60000);
     estado.timer = setTimeout(atualizarTudo, min * 60000);
     atualizarRodape();
   }
@@ -619,7 +693,7 @@
       estado.ocupado = false;
       estado.falhas = falhas;
       if (falhas < LISTA.length) {
-        estado.ultimaOk = new Date();
+        estado.ultimaOk = agora();
         try { localStorage.setItem(CACHE_KEY + '_ok', String(estado.ultimaOk.getTime())); } catch (e) {}
       }
       agendar();
@@ -642,8 +716,8 @@
   }
 
   function verificarRecarga() {
-    var agora = new Date(), alvo = minutosDe(CFG.recarregarDiariamenteAs || '05:00');
-    if (agora.toDateString() !== estado.carregadoEm.toDateString() && agora.getHours() * 60 + agora.getMinutes() >= alvo) location.reload();
+    var ag = agora(), alvo = minutosDe(CFG.recarregarDiariamenteAs || '05:00');
+    if (ag.toDateString() !== estado.carregadoEm.toDateString() && ag.getHours() * 60 + ag.getMinutes() >= alvo) location.reload();
   }
 
   /* ---------------- proteção da tela ---------------- */
@@ -658,7 +732,7 @@
   function verificarCortina() {
     var hor = CFG.protecaoTela && CFG.protecaoTela.telaPretaHorario, ligar = false;
     if (hor && hor.de && hor.ate) {
-      var d = new Date(), m = d.getHours() * 60 + d.getMinutes(), a = minutosDe(hor.de), b = minutosDe(hor.ate);
+      var d = agora(), m = d.getHours() * 60 + d.getMinutes(), a = minutosDe(hor.de), b = minutosDe(hor.ate);
       ligar = a <= b ? (m >= a && m < b) : (m >= a || m < b);
     }
     cortina.style.display = ligar ? 'block' : 'none';
@@ -690,11 +764,16 @@
     setInterval(function () {
       atualizarRodape(); verificarRecarga(); verificarCortina(); escreverData();
       LISTA.forEach(function (l) { desenhar(l.id, true); }); // HOJE / AMANHÃ mudam à meia-noite
-      if (algumAtrasado() && estado.proxima && estado.proxima - Date.now() > CFG.intervaloPicoMin * 60000 && !estado.ocupado) {
+      if (algumAtrasado() && estado.proxima && estado.proxima - agora().getTime() > CFG.intervaloPicoMin * 60000 && !estado.ocupado) {
         clearTimeout(estado.timer); atualizarTudo();
       }
     }, 60000);
     setInterval(rolarProximo, 20000);
+    setInterval(escreverHora, 5000);
+    atualizarClima();
+    setInterval(atualizarClima, 15 * 60000);
+    sincronizarHora();
+    setInterval(function () { sincronizarHora(0); }, 3 * 3600000);
     setInterval(deslocar, ((CFG.protecaoTela && CFG.protecaoTela.intervaloMin) || 4) * 60000);
   };
 })();

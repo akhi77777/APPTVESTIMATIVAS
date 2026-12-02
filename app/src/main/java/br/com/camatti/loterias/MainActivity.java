@@ -65,6 +65,20 @@ public class MainActivity extends Activity {
     private Intent confirmacaoInstalar;     // Android pediu "Instalar": espera alguém apertar OK
     private String ultimoAvisoApk;          // reaplicado se o painel recarregar
     private volatile boolean checagemManual = false; // alguém apertou "Procurar atualização"
+    /** O painel está aparecendo na TV agora? (usado pelo ServicoPainel) */
+    static volatile boolean naTela = false;
+
+    /** Se ninguém confirmar a instalação em 3 minutos, o painel volta para a tela. */
+    private final Runnable voltarAoPainel = new Runnable() {
+        public void run() {
+            if (confirmacaoInstalar == null) return;
+            avisoApk("confirmar", "Nova versão do app pronta — aperte OK no controle para instalar");
+            if (naTela) return;
+            Intent i = new Intent(MainActivity.this, MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            try { startActivity(i); } catch (Exception ignorado) { }
+        }
+    };
 
     /** Mostra/atualiza o aviso de atualização do app no rodapé do painel. */
     private void avisoApk(String estado, String texto) {
@@ -112,9 +126,17 @@ public class MainActivity extends Activity {
         if (i == null || !AtualizadorApk.ACAO_STATUS.equals(i.getAction())) return;
         int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -999);
         if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            // O Android desta TV exige um "Instalar": abre a tela de instalar na hora, sem esperar ninguém.
             confirmacaoInstalar = i.getParcelableExtra(Intent.EXTRA_INTENT);
-            avisoApk("confirmar", "Nova versão do app pronta — aperte OK no controle para instalar");
+            avisoApk("instalando", "Instalando a nova versão do app — se aparecer a pergunta, aperte INSTALAR");
+            if (confirmacaoInstalar != null) {
+                try { startActivity(confirmacaoInstalar); } catch (Exception ignorado) { }
+                handler.removeCallbacks(voltarAoPainel);
+                handler.postDelayed(voltarAoPainel, 3 * 60 * 1000);
+            }
         } else if (st == PackageInstaller.STATUS_SUCCESS) {
+            confirmacaoInstalar = null;
+            handler.removeCallbacks(voltarAoPainel);
             avisoApk("ok", "App atualizado!");
         } else if (st != -999) {
             String m = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
@@ -191,7 +213,6 @@ public class MainActivity extends Activity {
                 public void run() {
                     if (confirmacaoInstalar != null) { // já baixou: abre direto o "Instalar"
                         Intent c = confirmacaoInstalar;
-                        confirmacaoInstalar = null;
                         try { startActivity(c); return; } catch (Exception ignorado) { }
                     }
                     checagemManual = true;
@@ -207,7 +228,6 @@ public class MainActivity extends Activity {
         public boolean instalarAtualizacao() {
             final Intent c = confirmacaoInstalar;
             if (c == null) return false;
-            confirmacaoInstalar = null;
             runOnUiThread(new Runnable() {
                 public void run() {
                     try { startActivity(c); } catch (Exception e) { MainActivity.this.avisoApk("erro", "Não consegui abrir o instalador."); }
@@ -260,6 +280,7 @@ public class MainActivity extends Activity {
         handler.postDelayed(verificacaoPeriodica, 20000); // 1ª verificação 20 s depois de abrir
         atualizadorApk = new AtualizadorApk(this, BuildConfig.REPO);
         handler.postDelayed(verificacaoApk, 90000);        // confere se há app novo 1,5 min depois de abrir
+        ServicoPainel.iniciar(this, false);                 // traz o painel de volta quando a TV acende
         tratarStatusInstalacao(getIntent());
     }
 
@@ -519,6 +540,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        naTela = true;
         if (web != null) {
             web.onResume();
             web.resumeTimers();
@@ -529,6 +551,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         // Não pausa os timers: o painel continua atualizando mesmo sem foco
+        naTela = false;
         if (web != null) web.onPause();
         super.onPause();
     }

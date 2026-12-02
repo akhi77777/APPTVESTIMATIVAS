@@ -85,8 +85,10 @@ class AtualizadorApk {
         apk.delete();
         if (!tmp.renameTo(apk)) { ouvinte.falhou("sem espaço"); return; }
 
-        instalar(apk);
         ouvinte.pronto(nome);
+        // TV Box com root: instala sozinho, sem perguntar nada. Sem root: o Android pede um "Instalar".
+        if (instalarComRoot(apk)) return;
+        instalar(apk);
     }
 
     private void instalar(File apk) throws Exception {
@@ -119,6 +121,35 @@ class AtualizadorApk {
         } finally {
             sessao.close();
         }
+    }
+
+    /** Instala pelo "su" (aparelhos com root). Devolve false se não tiver root ou se não der certo. */
+    private boolean instalarComRoot(File apk) {
+        if (!temSu()) return false;
+        String tmp = "/data/local/tmp/painel-atualizacao.apk";
+        String cmd = "cp '" + apk.getAbsolutePath() + "' " + tmp + " && chmod 644 " + tmp
+                + " && pm install -r -i " + ctx.getPackageName() + " " + tmp + "; r=$?; rm -f " + tmp + "; exit $r";
+        try {
+            final Process p = Runtime.getRuntime().exec(new String[]{"su", "-c", cmd});
+            Thread vigia = new Thread(new Runnable() {
+                public void run() {
+                    try { Thread.sleep(120000); } catch (InterruptedException e) { return; }
+                    p.destroy(); // ninguém respondeu o pedido de root
+                }
+            });
+            vigia.start();
+            int r = p.waitFor();
+            vigia.interrupt();
+            return r == 0; // se deu certo, o Android fecha e reabre o app já na versão nova
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static boolean temSu() {
+        String[] lugares = {"/system/xbin/su", "/system/bin/su", "/sbin/su", "/su/bin/su", "/system/sbin/su", "/vendor/bin/su", "/debug_ramdisk/su"};
+        for (String l : lugares) if (new File(l).exists()) return true;
+        return false;
     }
 
     static int numeroDaTag(String tag) {

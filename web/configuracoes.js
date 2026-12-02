@@ -65,13 +65,14 @@
       { tipo: 'texto', id: 'nome2', rotulo: '2ª linha do nome (opcional)', valor: partes.slice(1).join(' ') },
       { tipo: 'texto', id: 'subtitulo', rotulo: 'Linha pequena (opcional)', valor: rascunho.subtitulo || '' },
       { tipo: 'texto', id: 'recado', rotulo: 'Letreiro (vazio = sem letreiro)', valor: rascunho.recado || '' },
+      { tipo: 'texto', id: 'cidade', rotulo: 'Cidade da temperatura (ex.: Canoas - RS)', valor: rascunho.cidade || '' },
       { tipo: 'fonte', id: 'fonteNome', rotulo: 'Fonte do nome' },
       { tipo: 'fonte', id: 'fonte', rotulo: 'Fonte dos valores' },
       { tipo: 'fonte', id: 'fonteTitulos', rotulo: 'Fonte dos jogos' },
       { tipo: 'opcao', id: 'logoCaixa', rotulo: 'Logo "loterias CAIXA"', valores: [true, false], textos: ['Mostrar', 'Esconder'] },
       { tipo: 'opcao', id: 'brilho', rotulo: 'Brilho nos valores', valores: ['todos', 'acumuladas', false],
         textos: ['Em todos os jogos', 'Só nas acumuladas', 'Desligado'] },
-      { tipo: 'opcao', id: 'selo', rotulo: 'Selo "ACUMULOU!"', valores: [true, false], textos: ['Ligado', 'Desligado'] },
+      { tipo: 'opcao', id: 'selo', rotulo: 'Destaque "ACUMULOU!"', valores: [true, false], textos: ['Ligado', 'Desligado'] },
       { tipo: 'opcao', id: 'reflexo', rotulo: 'Reflexo nos cards', valores: [true, false], textos: ['Ligado', 'Desligado'] },
       { tipo: 'opcao', id: 'contagem', rotulo: 'Valores rolando', valores: [true, false], textos: ['Ligado', 'Desligado'] },
       { tipo: 'opcao', id: 'fundo', rotulo: 'Fundo animado', valores: ['luzes', 'bolhas', 'raios', 'respirar', 'reflexo', 'aleatorio', 'nenhum'],
@@ -154,6 +155,7 @@
     rascunho.nome = (v.nome1 || 'SUA LOTÉRICA') + (v.nome2 ? '|' + v.nome2 : '');
     rascunho.subtitulo = v.subtitulo;
     rascunho.recado = v.recado;
+    rascunho.cidade = v.cidade;
   }
 
   function abrir() {

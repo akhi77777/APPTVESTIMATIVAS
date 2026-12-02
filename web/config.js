@@ -16,6 +16,7 @@ window.PAINEL_CONFIG = {
     nome: 'SUA LOTÉRICA',       // use | para quebrar em 2 linhas: 'SUA|LOTÉRICA'
     subtitulo: '',              // linha pequena opcional (ex.: telefone)
     recado: 'COMPRE NOSSOS BOLÕES', // letreiro correndo embaixo (vazio = sem letreiro)
+    cidade: 'Caxias do Sul - RS', // cidade da temperatura (vazio = só a hora)
     logoCaixa: true,            // mostra o logo "loterias CAIXA" embaixo do nome
     fonte: 'Roboto Condensed',  // fonte dos valores
     fonteTitulos: 'Nunito',     // fonte dos nomes dos jogos
