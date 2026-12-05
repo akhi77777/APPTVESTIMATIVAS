@@ -21,7 +21,7 @@ html, body {
   background: linear-gradient(to bottom, rgba(255,255,255,0.30), rgba(255,255,255,0));
 }
 .jogo {
-  position: absolute; text-align: center; color: #fff; white-space: nowrap; overflow: visible;
+  position: absolute; text-align: left; color: #fff; white-space: nowrap; overflow: visible;
   font-family: 'Nunito', 'sans-serif', Arial, sans-serif; font-weight: 900; letter-spacing: -0.3px;
   text-shadow: 0 2px 3px rgba(0,0,0,0.30);
 }

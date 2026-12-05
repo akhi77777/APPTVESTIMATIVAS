@@ -607,20 +607,20 @@
   }
 
   function medirJogo(c) {
-    var L = c.jogoNormal[0], larg = c.jogoNormal[1];
+    // o nome de todos os jogos começa no mesmo ponto, à esquerda, para ficarem alinhados um embaixo do outro;
+    // nos acumulados, o "ACUMULOU!" vem logo depois do nome
+    var L = Math.round(c.h * 0.26), larg = c.tl - L - 8;
     c.jogo.style.left = L + 'px'; c.jogo.style.width = larg + 'px';
     c.jogo.style.fontSize = Math.round(c.h * 0.33) + 'px';
     if (!c.comAcum) { caber(c.jogo, larg); return; }
-    // nome + "ACUMULOU!" lado a lado; o conjunto usa da ponta esquerda do card até um pouco por cima da aba
-    L = Math.round(c.h * 0.2); larg = c.tl + Math.round(c.h * 0.06) - L;
+    larg = c.tl + Math.round(c.h * 0.06) - L;
     c.acTxt.style.fontSize = Math.round(c.h * 0.19) + 'px';
     var la = c.acTxt.offsetWidth, vao = 8, cabe = larg - la - vao;
     c.jogo.style.width = cabe + 'px';
     caber(c.jogo, cabe);
     var ln = Math.min(cabe, Math.ceil(larguraTexto(c.jogo)) + 2);
-    var x0 = Math.round(L + (larg - ln - vao - la) / 2);
-    c.jogo.style.left = x0 + 'px'; c.jogo.style.width = ln + 'px';
-    c.acum.style.left = (x0 + ln + vao) + 'px'; c.acum.style.width = (la + 4) + 'px';
+    c.jogo.style.width = ln + 'px';
+    c.acum.style.left = (L + ln + vao) + 'px'; c.acum.style.width = (la + 4) + 'px';
   }
 
   var raf = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function (f) { return setTimeout(function () { f(Date.now()); }, 40); };
