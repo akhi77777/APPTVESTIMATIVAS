@@ -454,6 +454,7 @@
   // estrelinhas piscando espalhadas pelo fundo (aparecem entre os cards e nas bordas)
   var ESTRELA = '<svg viewBox="-10 -10 20 20"><path d="M0-10C1 -2 2 -1 10 0C2 1 1 2 0 10C-1 2 -2 1 -10 0C-2 -1 -1 -2 0-10Z" fill="#fff"/></svg>';
   var CORES_ESTRELA = ['#ffffff', '#fff6a8', '#a8f0ff', '#ffd200'];
+  var CORES_BOLA = ['255,210,0', '95,227,255', '255,90,200', '140,255,120'];
   function estrelas(n) {
     for (var i = 0; i < n; i++) {
       var e = el('div', 'f-estrela', fundoEl), t = 14 + sorteio(i + 300) * 26, dur = 1.1 + sorteio(i + 400) * 1.6;
@@ -482,15 +483,26 @@
     else if (tipo === 'bolhas') for (i = 0; i < 16; i++) {
       b = el('div', 'f-bola', fundoEl);
       t = 4 + sorteio(i) * 8; dur = 8 + sorteio(i + 50) * 9;
+      var cb = CORES_BOLA[i % CORES_BOLA.length]; // bolinhas coloridas
+      b.style.background = 'radial-gradient(circle at 35% 30%, rgba(255,255,255,0.85) 0%, rgba(' + cb + ',0.5) 30%, rgba(' + cb + ',0.18) 62%, rgba(' + cb + ',0) 71%)';
       b.style.width = t + 'vh'; b.style.height = t + 'vh';
       b.style.left = (sorteio(i + 99) * 96) + '%';
       b.style.webkitAnimationDuration = b.style.animationDuration = dur.toFixed(1) + 's';
       atrasoAnim(b, (-sorteio(i + 7) * dur).toFixed(1) + 's');
     }
-    else if (tipo === 'raios') el('div', 'f-raios', fundoEl).innerHTML = svgRaios();
-    else if (tipo === 'respirar') el('div', 'f-respira', fundoEl);
-    else if (tipo === 'reflexo') el('div', 'f-reflexo', fundoEl);
-    if (tipo !== 'festa' && tipo !== 'nenhum') estrelas(25); // todos os fundos animados ganham estrelinhas
+    else if (tipo === 'raios') {
+      el('div', 'f-raios', fundoEl).innerHTML = svgRaios('#ffe14d', 'gr', 0.5);
+      el('div', 'f-raios f-raios-b', fundoEl).innerHTML = svgRaios('#ff6ad5', 'gr-c', 0.4);
+    }
+    else if (tipo === 'respirar') { el('div', 'f-respira', fundoEl); el('div', 'f-respira f-respira2', fundoEl); }
+    else if (tipo === 'reflexo') { el('div', 'f-reflexo', fundoEl); el('div', 'f-reflexo f-reflexo-cor', fundoEl); }
+    if (tipo !== 'festa' && tipo !== 'nenhum') {
+      // todos os fundos animados: cor de base trocando entre azul e roxo, e estrelinhas
+      var cor = document.createElement('div');
+      cor.className = 'f-cor';
+      fundoEl.insertBefore(cor, fundoEl.firstChild);
+      estrelas(25);
+    }
   }
   // "Aleatório": sorteia um fundo e troca por outro a cada 10 minutos, apagando e acendendo devagar
   window.trocarFundo = function (tipo) {
