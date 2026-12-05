@@ -439,10 +439,11 @@
   /* ---------- fundo animado (escolhido nas configurações) ---------- */
   var fundoEl = null;
   function sorteio(i) { var x = Math.sin(i * 12.9898 + 1) * 43758.5453; return x - Math.floor(x); }
-  function svgRaios() {
-    var s = '<svg viewBox="-100 -100 200 200" preserveAspectRatio="none"><defs><radialGradient id="gr">' +
-      '<stop offset="0" stop-color="#fff" stop-opacity="0.22"/><stop offset="0.6" stop-color="#fff" stop-opacity="0.06"/>' +
-      '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><g fill="url(#gr)">';
+  function svgRaios(cor, id, forca) {
+    cor = cor || '#fff'; id = id || 'gr'; forca = forca || 0.4;
+    var s = '<svg viewBox="-100 -100 200 200" preserveAspectRatio="none"><defs><radialGradient id="' + id + '">' +
+      '<stop offset="0" stop-color="' + cor + '" stop-opacity="' + forca + '"/><stop offset="0.6" stop-color="' + cor + '" stop-opacity="' + (forca / 3).toFixed(2) + '"/>' +
+      '<stop offset="1" stop-color="' + cor + '" stop-opacity="0"/></radialGradient></defs><g fill="url(#' + id + ')">';
     for (var i = 0; i < 18; i++) {
       var a1 = i * 20 * Math.PI / 180, a2 = (i * 20 + 9) * Math.PI / 180;
       s += '<path d="M0 0L' + (100 * Math.cos(a1)).toFixed(1) + ' ' + (100 * Math.sin(a1)).toFixed(1) +
@@ -450,15 +451,37 @@
     }
     return s + '</g></svg>';
   }
-  var FUNDOS = ['luzes', 'bolhas', 'raios', 'respirar', 'reflexo'], fundoAtual = '', tFundo = null, vezFundo = 0;
+  // estrelinhas piscando espalhadas pelo fundo (aparecem entre os cards e nas bordas)
+  var ESTRELA = '<svg viewBox="-10 -10 20 20"><path d="M0-10C1 -2 2 -1 10 0C2 1 1 2 0 10C-1 2 -2 1 -10 0C-2 -1 -1 -2 0-10Z" fill="#fff"/></svg>';
+  var CORES_ESTRELA = ['#ffffff', '#fff6a8', '#a8f0ff', '#ffd200'];
+  function estrelas(n) {
+    for (var i = 0; i < n; i++) {
+      var e = el('div', 'f-estrela', fundoEl), t = 14 + sorteio(i + 300) * 26, dur = 1.1 + sorteio(i + 400) * 1.6;
+      e.innerHTML = ESTRELA.replace('#fff"', CORES_ESTRELA[i % CORES_ESTRELA.length] + '"');
+      e.style.width = t + 'px'; e.style.height = t + 'px';
+      e.style.left = (sorteio(i + 500) * 98) + '%'; e.style.top = (sorteio(i + 600) * 98) + '%';
+      e.style.webkitAnimationDuration = e.style.animationDuration = dur.toFixed(2) + 's';
+      atrasoAnim(e, (-sorteio(i + 700) * dur).toFixed(2) + 's');
+    }
+  }
+  var FUNDOS = ['festa', 'luzes', 'bolhas', 'raios', 'respirar', 'reflexo'], fundoAtual = '', tFundo = null, vezFundo = 0;
   function desenharFundo(tipo) {
     fundoAtual = tipo;
     fundoEl.innerHTML = '';
     var i, b, t, dur;
-    if (tipo === 'luzes') for (i = 0; i < 3; i++) el('div', 'f-luz f-luz' + i, fundoEl);
+    if (tipo === 'festa') {
+      // cor do fundo trocando entre azul e roxo, dois leques de luz girando, clarão piscando e estrelinhas
+      el('div', 'f-cor', fundoEl);
+      el('div', 'f-raios f-raios-a', fundoEl).innerHTML = svgRaios('#ffe14d', 'gr-a', 0.55);
+      el('div', 'f-raios f-raios-b', fundoEl).innerHTML = svgRaios('#5fe3ff', 'gr-b', 0.45);
+      el('div', 'f-clarao', fundoEl);
+      el('div', 'f-reflexo', fundoEl);
+      estrelas(45);
+    }
+    else if (tipo === 'luzes') for (i = 0; i < 3; i++) el('div', 'f-luz f-luz' + i, fundoEl);
     else if (tipo === 'bolhas') for (i = 0; i < 16; i++) {
       b = el('div', 'f-bola', fundoEl);
-      t = 4 + sorteio(i) * 8; dur = 16 + sorteio(i + 50) * 18;
+      t = 4 + sorteio(i) * 8; dur = 8 + sorteio(i + 50) * 9;
       b.style.width = t + 'vh'; b.style.height = t + 'vh';
       b.style.left = (sorteio(i + 99) * 96) + '%';
       b.style.webkitAnimationDuration = b.style.animationDuration = dur.toFixed(1) + 's';
@@ -467,6 +490,7 @@
     else if (tipo === 'raios') el('div', 'f-raios', fundoEl).innerHTML = svgRaios();
     else if (tipo === 'respirar') el('div', 'f-respira', fundoEl);
     else if (tipo === 'reflexo') el('div', 'f-reflexo', fundoEl);
+    if (tipo !== 'festa' && tipo !== 'nenhum') estrelas(25); // todos os fundos animados ganham estrelinhas
   }
   // "Aleatório": sorteia um fundo e troca por outro a cada 10 minutos, apagando e acendendo devagar
   window.trocarFundo = function (tipo) {
@@ -474,7 +498,7 @@
     clearInterval(tFundo); tFundo = null;
     var vez = ++vezFundo;
     fundoEl.style.opacity = '1';
-    tipo = tipo || 'luzes';
+    tipo = tipo || 'festa';
     if (tipo !== 'aleatorio') { desenharFundo(tipo); return; }
     desenharFundo(FUNDOS[Math.floor(Math.random() * FUNDOS.length)]);
     tFundo = setInterval(function () {

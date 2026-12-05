@@ -27,6 +27,13 @@
   }
 
   var salvo = ler();
+  // fundo novo "Festa": as TVs que estavam no fundo antigo (Luzes suaves) passam para ele uma vez
+  try {
+    if (!localStorage.getItem('estimativas_fundo_festa')) {
+      if (salvo && salvo.fundo === 'luzes') { salvo.fundo = 'festa'; gravar(salvo); }
+      localStorage.setItem('estimativas_fundo_festa', '1');
+    }
+  } catch (e) {}
   var cliente = mesclar(CFG.cliente || {}, salvo || {});
   window.iniciarPainel(cliente);
 
@@ -75,8 +82,8 @@
       { tipo: 'opcao', id: 'selo', rotulo: 'Destaque "ACUMULOU!"', valores: [true, false], textos: ['Ligado', 'Desligado'] },
       { tipo: 'opcao', id: 'reflexo', rotulo: 'Reflexo nos cards', valores: [true, false], textos: ['Ligado', 'Desligado'] },
       { tipo: 'opcao', id: 'contagem', rotulo: 'Valores rolando', valores: [true, false], textos: ['Ligado', 'Desligado'] },
-      { tipo: 'opcao', id: 'fundo', rotulo: 'Fundo animado', valores: ['luzes', 'bolhas', 'raios', 'respirar', 'reflexo', 'aleatorio', 'nenhum'],
-        textos: ['Luzes suaves', 'Bolinhas subindo', 'Raios girando', 'Azul pulsando', 'Reflexo passando', 'Aleatório (troca a cada 10 min)', 'Parado'] },
+      { tipo: 'opcao', id: 'fundo', rotulo: 'Fundo animado', valores: ['festa', 'luzes', 'bolhas', 'raios', 'respirar', 'reflexo', 'aleatorio', 'nenhum'],
+        textos: ['Festa (pisca bastante)', 'Luzes suaves', 'Bolinhas subindo', 'Raios girando', 'Azul pulsando', 'Reflexo passando', 'Aleatório (troca a cada 10 min)', 'Parado'] },
       { tipo: 'opcao', id: 'telaPreta', rotulo: 'Tela preta à noite', valores: HORARIOS, textos: HORARIOS.map(textoHorario) }
     ].concat(app && app.abrirSozinho ? [{ tipo: 'sozinho', id: 'sozinho', rotulo: 'Abrir sozinho ao ligar a TV' }] : []);
   }

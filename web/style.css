@@ -144,12 +144,12 @@ html, body {
 /* luzes suaves */
 .f-luz {
   width: 80vmax; height: 80vmax; margin: -40vmax 0 0 -40vmax; border-radius: 50%;
-  background: radial-gradient(circle, rgba(110, 215, 255, 0.45) 0%, rgba(110, 215, 255, 0.14) 40%, rgba(110, 215, 255, 0) 70%);
+  background: radial-gradient(circle, rgba(110, 215, 255, 0.7) 0%, rgba(110, 215, 255, 0.25) 40%, rgba(110, 215, 255, 0) 70%);
 }
-.f-luz0 { left: 15%; top: 20%; -webkit-animation: vagar0 23s ease-in-out infinite alternate; animation: vagar0 23s ease-in-out infinite alternate; }
-.f-luz1 { left: 85%; top: 80%; -webkit-animation: vagar1 31s ease-in-out infinite alternate; animation: vagar1 31s ease-in-out infinite alternate; }
-.f-luz2 { left: 60%; top: 10%; -webkit-animation: vagar2 37s ease-in-out infinite alternate; animation: vagar2 37s ease-in-out infinite alternate;
-  background: radial-gradient(circle, rgba(190, 170, 255, 0.35) 0%, rgba(190, 170, 255, 0.10) 40%, rgba(190, 170, 255, 0) 70%); }
+.f-luz0 { left: 15%; top: 20%; -webkit-animation: vagar0 9s ease-in-out infinite alternate; animation: vagar0 9s ease-in-out infinite alternate; }
+.f-luz1 { left: 85%; top: 80%; -webkit-animation: vagar1 12s ease-in-out infinite alternate; animation: vagar1 12s ease-in-out infinite alternate; }
+.f-luz2 { left: 60%; top: 10%; -webkit-animation: vagar2 14s ease-in-out infinite alternate; animation: vagar2 14s ease-in-out infinite alternate;
+  background: radial-gradient(circle, rgba(220, 120, 255, 0.6) 0%, rgba(220, 120, 255, 0.2) 40%, rgba(220, 120, 255, 0) 70%); }
 @-webkit-keyframes vagar0 { 0% { -webkit-transform: translate(0, 0); } 50% { -webkit-transform: translate(40vw, 35vh); } 100% { -webkit-transform: translate(10vw, 60vh); } }
 @keyframes vagar0 { 0% { transform: translate(0, 0); } 50% { transform: translate(40vw, 35vh); } 100% { transform: translate(10vw, 60vh); } }
 @-webkit-keyframes vagar1 { 0% { -webkit-transform: translate(0, 0); } 50% { -webkit-transform: translate(-45vw, -20vh); } 100% { -webkit-transform: translate(-15vw, -60vh); } }
@@ -159,7 +159,7 @@ html, body {
 /* bolinhas subindo */
 .f-bola {
   bottom: -14vh; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.14) 30%, rgba(255,255,255,0.05) 62%, rgba(255,255,255,0) 71%);
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0.25) 30%, rgba(255,255,255,0.1) 62%, rgba(255,255,255,0) 71%);
   -webkit-animation: subir 20s linear infinite; animation: subir 20s linear infinite;
 }
 @-webkit-keyframes subir { from { -webkit-transform: translateY(0); } to { -webkit-transform: translateY(-130vh); } }
@@ -167,7 +167,7 @@ html, body {
 /* raios girando */
 .f-raios {
   left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax;
-  -webkit-animation: girar 90s linear infinite; animation: girar 90s linear infinite;
+  -webkit-animation: girar 30s linear infinite; animation: girar 30s linear infinite;
 }
 .f-raios svg { width: 100%; height: 100%; display: block; }
 @-webkit-keyframes girar { from { -webkit-transform: rotate(0deg); } to { -webkit-transform: rotate(360deg); } }
@@ -175,21 +175,40 @@ html, body {
 /* azul pulsando */
 .f-respira {
   left: 0; top: 0; right: 0; bottom: 0;
-  background: radial-gradient(ellipse at 50% 45%, rgba(80, 205, 255, 0.6) 0%, rgba(80, 205, 255, 0.18) 45%, rgba(80, 205, 255, 0) 75%);
-  -webkit-animation: respirar 5s ease-in-out infinite alternate; animation: respirar 5s ease-in-out infinite alternate;
+  background: radial-gradient(ellipse at 50% 45%, rgba(80, 205, 255, 0.85) 0%, rgba(80, 205, 255, 0.3) 45%, rgba(80, 205, 255, 0) 75%);
+  -webkit-animation: respirar 1.4s ease-in-out infinite alternate; animation: respirar 1.4s ease-in-out infinite alternate;
 }
 @-webkit-keyframes respirar { from { opacity: 0; } to { opacity: 1; } }
 @keyframes respirar { from { opacity: 0; } to { opacity: 1; } }
 /* reflexo passando no fundo */
 .f-reflexo {
   top: -20%; bottom: -20%; left: 0; width: 35vw;
-  background: -webkit-linear-gradient(left, rgba(255,255,255,0) 0%, rgba(255,255,255,0.10) 40%, rgba(255,255,255,0.30) 50%, rgba(255,255,255,0.10) 60%, rgba(255,255,255,0) 100%);
-  background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.10) 40%, rgba(255,255,255,0.30) 50%, rgba(255,255,255,0.10) 60%, rgba(255,255,255,0) 100%);
+  background: -webkit-linear-gradient(left, rgba(255,255,255,0) 0%, rgba(255,255,255,0.18) 40%, rgba(255,255,255,0.55) 50%, rgba(255,255,255,0.18) 60%, rgba(255,255,255,0) 100%);
+  background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.18) 40%, rgba(255,255,255,0.55) 50%, rgba(255,255,255,0.18) 60%, rgba(255,255,255,0) 100%);
   -webkit-transform: translateX(-60vw) skewX(-20deg); transform: translateX(-60vw) skewX(-20deg);
-  -webkit-animation: reflexoFundo 11s ease-in-out infinite; animation: reflexoFundo 11s ease-in-out infinite;
+  -webkit-animation: reflexoFundo 5s ease-in-out infinite; animation: reflexoFundo 5s ease-in-out infinite;
 }
 @-webkit-keyframes reflexoFundo { 0% { -webkit-transform: translateX(-60vw) skewX(-20deg); } 45% { -webkit-transform: translateX(130vw) skewX(-20deg); } 100% { -webkit-transform: translateX(130vw) skewX(-20deg); } }
 @keyframes reflexoFundo { 0% { transform: translateX(-60vw) skewX(-20deg); } 45% { transform: translateX(130vw) skewX(-20deg); } 100% { transform: translateX(130vw) skewX(-20deg); } }
+
+/* Festa: cor do fundo trocando, leques de luz girando, clarão piscando */
+.f-cor { left: 0; top: 0; right: 0; bottom: 0;
+  background: radial-gradient(ellipse at 50% 45%, #b02cff 0%, #5a12c9 45%, #22066e 100%);
+  -webkit-animation: trocaCor 3s ease-in-out infinite alternate; animation: trocaCor 3s ease-in-out infinite alternate; }
+@-webkit-keyframes trocaCor { from { opacity: 0; } to { opacity: 0.85; } }
+@keyframes trocaCor { from { opacity: 0; } to { opacity: 0.85; } }
+.f-raios-a { -webkit-animation: girar 22s linear infinite; animation: girar 22s linear infinite; }
+.f-raios-b { -webkit-animation: girar 16s linear infinite reverse; animation: girar 16s linear infinite reverse; }
+.f-clarao { left: 0; top: 0; right: 0; bottom: 0;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255, 255, 255, 0.55) 0%, rgba(120, 230, 255, 0.25) 40%, rgba(120, 230, 255, 0) 75%);
+  -webkit-animation: clarao 1.2s ease-in-out infinite; animation: clarao 1.2s ease-in-out infinite; }
+@-webkit-keyframes clarao { 0%, 100% { opacity: 0; } 45% { opacity: 1; } }
+@keyframes clarao { 0%, 100% { opacity: 0; } 45% { opacity: 1; } }
+/* estrelinhas piscando */
+.f-estrela { opacity: 0; -webkit-animation: piscarEstrela 1.6s ease-in-out infinite; animation: piscarEstrela 1.6s ease-in-out infinite; }
+.f-estrela svg { width: 100%; height: 100%; display: block; }
+@-webkit-keyframes piscarEstrela { 0%, 100% { opacity: 0; -webkit-transform: scale(0.2) rotate(0deg); } 50% { opacity: 1; -webkit-transform: scale(1.15) rotate(45deg); } }
+@keyframes piscarEstrela { 0%, 100% { opacity: 0; transform: scale(0.2) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(45deg); } }
 
 /* rodapé */
 .rodape {
