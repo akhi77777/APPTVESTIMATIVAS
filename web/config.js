@@ -24,7 +24,8 @@ window.PAINEL_CONFIG = {
     brilho: 'todos',            // brilho nos valores: 'todos', 'acumuladas' ou false
     reflexo: true,              // faixa de luz passando pelos cards
     contagem: true,             // valores "rolando" até o número certo
-    fundo: 'festa'              // fundo animado
+    fundo: 'festa',             // fundo animado
+    orientacao: 'horizontal'    // 'horizontal' | 'direita' | 'esquerda' (TV em pé)
   },
 
   // Fontes que aparecem para escolher nas Configurações da TV (todas do Google Fonts)

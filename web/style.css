@@ -277,3 +277,9 @@ html, body {
   background: rgba(0, 0, 0, 0.78); color: #fff; white-space: nowrap; display: none;
 }
 .atualiz.confirmar { background: #ffd200; color: #0b2f6b; }
+
+/* tela em pé: as configurações ocupam a largura da TV girada */
+.girado .cfg-caixa { width: 90vh; max-height: 94vw; padding: 2.6vh 2.4vh 2vh; }
+.girado .cfg-rotulo { width: 40%; }
+.girado .cfg-seta { width: 3vh; }
+.girado .cfg-botao { margin: 0 1vh; padding: 1.2vh 2.4vh; }

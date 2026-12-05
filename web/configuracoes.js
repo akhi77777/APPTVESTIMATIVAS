@@ -76,6 +76,8 @@
       { tipo: 'fonte', id: 'fonteNome', rotulo: 'Fonte do nome' },
       { tipo: 'fonte', id: 'fonte', rotulo: 'Fonte dos valores' },
       { tipo: 'fonte', id: 'fonteTitulos', rotulo: 'Fonte dos jogos' },
+      { tipo: 'opcao', id: 'orientacao', rotulo: 'Posição da tela', valores: ['horizontal', 'direita', 'esquerda'],
+        textos: ['Horizontal (deitada)', 'Vertical (em pé) — gira ↻', 'Vertical (em pé) — gira ↺'] },
       { tipo: 'opcao', id: 'logoCaixa', rotulo: 'Logo "loterias CAIXA"', valores: [true, false], textos: ['Mostrar', 'Esconder'] },
       { tipo: 'opcao', id: 'brilho', rotulo: 'Brilho nos valores', valores: ['todos', 'acumuladas', false],
         textos: ['Em todos os jogos', 'Só nas acumuladas', 'Desligado'] },

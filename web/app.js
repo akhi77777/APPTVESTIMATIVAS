@@ -8,6 +8,9 @@
   var IN_APP = location.hostname === 'app.local';
   var CACHE_KEY = 'painel_estimativas_v1';
   var W = 1366, H = 768;
+  // tela em pé: TV pendurada na vertical. A TV continua "deitada" para o Android, então o app gira a imagem.
+  var GIRO = 0, VERTICAL = false, telaW = 0, telaH = 0;
+  var ORDEM_VERTICAL = ['LOGO', 'maismilionaria', 'megasena', 'lotofacil', 'quina', 'lotomania', 'timemania', 'duplasena', 'diadesorte', 'supersete'];
   var DIAS = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'];
   // Hora certa de Brasília, pega da internet (o relógio de TV antiga costuma estar errado).
   // desvio = quanto somar ao relógio da TV para chegar na hora de Brasília.
@@ -162,10 +165,22 @@
   }
 
   /* ---------------- desenho ---------------- */
+  function aplicarGiro() {
+    var vw = window.innerWidth, vh = window.innerHeight, b = document.body, t = '';
+    if (GIRO) {
+      // a página inteira (painel, fundo, avisos e configurações) fica "em pé" dentro da tela deitada
+      telaW = vh; telaH = vw;
+      t = GIRO > 0 ? 'translate(' + vw + 'px,0px) rotate(90deg)' : 'translate(0px,' + vh + 'px) rotate(-90deg)';
+      b.style.position = 'fixed'; b.style.left = '0px'; b.style.top = '0px';
+      b.style.width = vh + 'px'; b.style.height = vw + 'px';
+      b.style.webkitTransformOrigin = b.style.transformOrigin = '0 0';
+    } else { telaW = vw; telaH = vh; }
+    b.style.webkitTransform = b.style.transform = t;
+  }
   function escala() {
-    var s = Math.min(window.innerWidth / W, window.innerHeight / H);
+    var s = Math.min(telaW / W, telaH / H);
     escalaAtual = s;
-    var x = (window.innerWidth - W * s) / 2 + desloc.x * s, y = (window.innerHeight - H * s) / 2 + desloc.y * s;
+    var x = (telaW - W * s) / 2 + desloc.x * s, y = (telaH - H * s) / 2 + desloc.y * s;
     var t = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
     stage.style.webkitTransform = t;
     stage.style.transform = t;
@@ -546,6 +561,7 @@
     fundoEl = el('div', 'fundo', document.body);
     window.trocarFundo(CLIENTE.fundo);
     stage = el('div', 'stage', document.body);
+    stage.style.width = W + 'px'; stage.style.height = H + 'px';
     var g = CFG.grade, cols = CFG.colunas;
     var cw = (W - 2 * g.margem - (cols.length - 1) * g.espaco) / cols.length;
     var nlin = 0;
@@ -553,6 +569,17 @@
     var recado = String(CLIENTE.recado || '').replace(/^\s+|\s+$/g, '');
     var base = recado ? g.base + LETREIRO_H + 8 : g.base; // o letreiro ocupa uma faixa embaixo
     var lh = (H - g.topo - base - (nlin - 1) * g.entreLinhas) / nlin;
+    if (VERTICAL) {
+      // em pé: nome da lotérica + data em cima e os jogos um embaixo do outro
+      var ordem = (CFG.ordemVertical || ORDEM_VERTICAL).filter(function (id) { return id === 'LOGO' || CFG.loterias[id]; });
+      var nj = ordem.length - (ordem.indexOf('LOGO') >= 0 ? 1 : 0), hc = 168, vx = g.margem, vw = W - 2 * g.margem, vy = g.topo;
+      var vh = (H - g.topo - base - hc - nj * g.entreLinhas) / nj;
+      ordem.forEach(function (id) {
+        if (id === 'LOGO') { montarCentro(vx, Math.round(vy), vw, hc); vy += hc + g.entreLinhas; }
+        else { CFG.loterias[id].id = id; montarCard(CFG.loterias[id], vx, Math.round(vy), vw, Math.round(vh)); vy += vh + g.entreLinhas; }
+      });
+      cols = [];
+    }
     cols.forEach(function (col, ci) {
       var x = Math.round(g.margem + ci * (cw + g.espaco)), w = Math.round(cw);
       col.forEach(function (id, i) {
@@ -563,6 +590,7 @@
     });
     if (recado) montarLetreiro(recado, g.margem, H - g.base - LETREIRO_H, W - 2 * g.margem, LETREIRO_H);
     rodape = el('div', 'rodape', stage);
+    rodape.style.width = W + 'px';
     rodape.style.top = (H - g.base + 3) + 'px';
     if (!CFG.mostrarRodape) rodape.style.display = 'none';
     aviso = el('div', 'aviso', document.body);
@@ -574,7 +602,8 @@
     if (!document.createRange) return div.scrollWidth;
     var r = document.createRange();
     r.selectNodeContents(div);
-    return r.getBoundingClientRect().width / (escalaAtual || 1);
+    var b = r.getBoundingClientRect();
+    return (GIRO ? b.height : b.width) / (escalaAtual || 1); // com a tela girada, a largura do texto aparece na altura
   }
   // diminui a letra até o texto caber na largura
   function caber(div, largura) {
@@ -780,7 +809,7 @@
     clearTimeout(estado.timer);
     atualizarTudo();
   };
-  window.addEventListener('resize', escala);
+  window.addEventListener('resize', function () { if (stage) { aplicarGiro(); escala(); } });
   window.carregarFonte = carregarFonte; // usado pela tela de Configurações (prévia das fontes)
 
   /** Liga o painel com a personalização da lotérica. */
@@ -791,6 +820,11 @@
       CFG.protecaoTela = CFG.protecaoTela || {};
       CFG.protecaoTela.telaPretaHorario = CLIENTE.telaPreta;
     }
+    GIRO = CLIENTE.orientacao === 'direita' ? 90 : CLIENTE.orientacao === 'esquerda' ? -90 : 0;
+    aplicarGiro();
+    if (GIRO) document.documentElement.className += ' girado';
+    VERTICAL = telaH > telaW;
+    if (VERTICAL) { W = 768; H = 1366; }
     montar();
     escala();
     aplicarFontes();
