@@ -200,10 +200,10 @@ html, body {
 
 /* Festa: cor do fundo trocando, leques de luz girando, clarão piscando */
 .f-cor { left: 0; top: 0; right: 0; bottom: 0;
-  background: radial-gradient(ellipse at 50% 45%, #b02cff 0%, #5a12c9 45%, #22066e 100%);
-  -webkit-animation: trocaCor 3s ease-in-out infinite alternate; animation: trocaCor 3s ease-in-out infinite alternate; }
-@-webkit-keyframes trocaCor { from { opacity: 0; } to { opacity: 0.85; } }
-@keyframes trocaCor { from { opacity: 0; } to { opacity: 0.85; } }
+  background: radial-gradient(ellipse at 50% 45%, #8a5cff 0%, #4b2bd6 45%, #1d1280 100%);
+  -webkit-animation: trocaCor 4s ease-in-out infinite alternate; animation: trocaCor 4s ease-in-out infinite alternate; }
+@-webkit-keyframes trocaCor { from { opacity: 0; } to { opacity: 0.3; } }
+@keyframes trocaCor { from { opacity: 0; } to { opacity: 0.3; } }
 .f-raios-a { -webkit-animation: girar 22s linear infinite; animation: girar 22s linear infinite; }
 .f-raios-b { -webkit-animation: girar 16s linear infinite reverse; animation: girar 16s linear infinite reverse; }
 .f-clarao { left: 0; top: 0; right: 0; bottom: 0;
