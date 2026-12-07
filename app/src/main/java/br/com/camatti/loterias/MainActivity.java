@@ -258,6 +258,21 @@ public class MainActivity extends Activity {
             }
             return "semOpcao";
         }
+
+        /** Abre as configurações do Android: "wifi" = internet (Wi-Fi ou cabo), "tv" = configurações gerais da TV Box. */
+        @JavascriptInterface
+        public String abrirAjustes(String qual) {
+            String[] acoes = "wifi".equals(qual)
+                    ? new String[] { Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS, Settings.ACTION_SETTINGS }
+                    : new String[] { Settings.ACTION_SETTINGS };
+            for (String acao : acoes) {
+                try {
+                    startActivity(new Intent(acao).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    return "aberto";
+                } catch (Exception e) { /* tenta a próxima */ }
+            }
+            return "semOpcao";
+        }
     }
 
     private void carregar() {
