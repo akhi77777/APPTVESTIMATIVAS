@@ -25,7 +25,8 @@ window.PAINEL_CONFIG = {
     reflexo: true,              // faixa de luz passando pelos cards
     contagem: true,             // valores "rolando" até o número certo
     fundo: 'festa',             // fundo animado
-    orientacao: 'horizontal'    // 'horizontal' | 'direita' | 'esquerda' (TV em pé)
+    orientacao: 'horizontal',   // 'horizontal' | 'direita' | 'esquerda' (TV em pé)
+    antiBurnin: 'normal'        // protetor anti burn-in: 'normal', 'forte' ou false
   },
 
   // Fontes que aparecem para escolher nas Configurações da TV (todas do Google Fonts)
@@ -65,7 +66,8 @@ window.PAINEL_CONFIG = {
   mostrarRodape: false,
 
   // Proteção contra marcas na tela (burn-in)
-  protecaoTela: { deslocamentoPx: 3, intervaloMin: 4, telaPretaHorario: null },
+  // (o movimento da tela e a faixa de limpeza seguem a opção antiBurnin do cliente)
+  protecaoTela: { telaPretaHorario: null },
 
   // Grade da tela (pixels de referência 1366 x 768; o app amplia por igual para a TV)
   grade: { margem: 22, espaco: 18, topo: 16, base: 20, entreLinhas: 12 },

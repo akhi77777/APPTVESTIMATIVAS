@@ -86,19 +86,31 @@
       { tipo: 'opcao', id: 'contagem', rotulo: 'Valores rolando', valores: [true, false], textos: ['Ligado', 'Desligado'] },
       { tipo: 'opcao', id: 'fundo', rotulo: 'Fundo animado', valores: ['festa', 'luzes', 'bolhas', 'raios', 'respirar', 'reflexo', 'aleatorio', 'nenhum'],
         textos: ['Festa (pisca bastante)', 'Luzes suaves', 'Bolinhas subindo', 'Raios girando', 'Azul pulsando', 'Reflexo passando', 'Aleatório (troca a cada 10 min)', 'Parado'] },
+      { tipo: 'opcao', id: 'antiBurnin', rotulo: 'Protetor anti burn-in', valores: ['normal', 'forte', false],
+        textos: ['Normal (a tela anda e limpa a cada 1 h)', 'Forte (anda mais e limpa a cada 20 min)', 'Desligado'] },
       { tipo: 'opcao', id: 'telaPreta', rotulo: 'Tela preta à noite', valores: HORARIOS, textos: HORARIOS.map(textoHorario) }
-    ].concat(app && app.abrirSozinho ? [{ tipo: 'sozinho', id: 'sozinho', rotulo: 'Abrir sozinho ao ligar a TV' }] : []);
+    ].concat(app && app.abrirSozinho ? [{ tipo: 'sozinho', id: 'sozinho', rotulo: 'Abrir sozinho ao ligar a TV' }] : [])
+     .concat(app && app.abrirAjustes ? [{ tipo: 'sozinho', id: 'wifi', rotulo: 'Internet da TV (Wi-Fi / cabo)' },
+       { tipo: 'sozinho', id: 'tv', rotulo: 'Configurações da TV Box' }] : []);
   }
 
   /* "Abrir sozinho ao ligar a TV": o Android só deixa com a permissão "sobrepor a outros apps" */
   var semOpcaoSozinho = false;
-  function textoSozinho() {
+  function textoSozinho(it) {
+    if (it && (it.id === 'wifi' || it.id === 'tv')) return semAjustes[it.id] ? 'Esta TV não deixa abrir por aqui' : 'Aperte OK para abrir';
     var ligado = false;
     try { ligado = app.abrirSozinho(); } catch (e) {}
     if (ligado) return 'Ligado ✓';
     return semOpcaoSozinho ? 'Esta TV não tem essa opção' : 'Desligado — aperte OK para ligar';
   }
+  var semAjustes = {};
   function liberarSozinho(it) {
+    if (it.id === 'wifi' || it.id === 'tv') { // abre as configurações do Android (internet / TV Box)
+      var aj = '';
+      try { aj = app.abrirAjustes(it.id); } catch (e) {}
+      if (aj === 'semOpcao') { semAjustes[it.id] = true; desenharValor(it); }
+      return;
+    }
     var r = '';
     try { r = app.liberarAbrirSozinho(); } catch (e) {}
     if (r === 'semOpcao') semOpcaoSozinho = true;
@@ -127,7 +139,7 @@
     } else if (it.tipo === 'opcao') {
       el('span', null, it.valorEl, it.textos[valorOpcao(it)]);
     } else if (it.tipo === 'sozinho') {
-      el('span', null, it.valorEl, textoSozinho());
+      el('span', null, it.valorEl, textoSozinho(it));
     }
   }
 

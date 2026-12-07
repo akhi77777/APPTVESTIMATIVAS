@@ -283,3 +283,15 @@ html, body {
 .girado .cfg-rotulo { width: 40%; }
 .girado .cfg-seta { width: 3vh; }
 .girado .cfg-botao { margin: 0 1vh; padding: 1.2vh 2.4vh; }
+
+/* protetor anti burn-in: a tela anda devagar e uma faixa de cores passa por toda a tela de tempos em tempos */
+.stage-movel { -webkit-transition: -webkit-transform 6s ease-in-out; transition: transform 6s ease-in-out; }
+.limpeza { position: fixed; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; z-index: 15; pointer-events: none; }
+.limpeza-faixa {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  background: linear-gradient(90deg, rgba(0,0,0,0) 0%, #000 7%, #fff 20%, #f00 35%, #0f0 50%, #00f 65%, #fff 80%, #000 93%, rgba(0,0,0,0) 100%);
+  -webkit-transform: translateX(-100%); transform: translateX(-100%);
+  -webkit-animation: varrer 8s linear forwards; animation: varrer 8s linear forwards;
+}
+@-webkit-keyframes varrer { from { -webkit-transform: translateX(-100%); } to { -webkit-transform: translateX(100%); } }
+@keyframes varrer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }

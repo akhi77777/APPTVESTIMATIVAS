@@ -786,14 +786,37 @@
   }
 
   /* ---------------- proteção da tela ---------------- */
+  // Protetor anti burn-in (escolhido nas Configurações):
+  //  - a tela inteira anda devagar alguns pixels, em volta, para nenhum contorno ficar parado no mesmo lugar;
+  //  - de tempos em tempos uma faixa de cores (preto, branco, vermelho, verde, azul) passa por toda a tela.
+  var NIVEIS_BURNIN = {
+    normal: { px: 8, min: 2, limpezaMin: 60 },
+    forte: { px: 14, min: 1, limpezaMin: 20 },
+    desligado: { px: 0, min: 0, limpezaMin: 0 }
+  };
+  function nivelBurnin() {
+    var n = CLIENTE.antiBurnin === false ? 'desligado' : CLIENTE.antiBurnin;
+    return NIVEIS_BURNIN[n] || NIVEIS_BURNIN.normal;
+  }
   var PASSOS = [[0, 0], [1, 1], [2, 0], [1, -1], [0, -2], [-1, -1], [-2, 0], [-1, 1], [0, 2]], passo = 0;
   function deslocar() {
-    var m = (CFG.protecaoTela || {}).deslocamentoPx || 0;
+    var m = nivelBurnin().px;
     if (!m) return;
     passo = (passo + 1) % PASSOS.length;
     desloc.x = PASSOS[passo][0] * m / 2; desloc.y = PASSOS[passo][1] * m / 2;
     escala();
   }
+  function telaOcupada() {
+    return (cortina && cortina.style.display === 'block') || !!document.querySelector('.cfg-fundo');
+  }
+  var limpando = false;
+  window.limparTela = function () {
+    if (limpando || telaOcupada()) return;
+    limpando = true;
+    var v = el('div', 'limpeza', document.body);
+    el('div', 'limpeza-faixa', v);
+    setTimeout(function () { if (v.parentNode) v.parentNode.removeChild(v); limpando = false; }, 9000);
+  };
   function verificarCortina() {
     var hor = CFG.protecaoTela && CFG.protecaoTela.telaPretaHorario, ligar = false;
     if (hor && hor.de && hor.ate) {
@@ -844,6 +867,10 @@
     setInterval(atualizarClima, 15 * 60000);
     sincronizarHora();
     setInterval(function () { sincronizarHora(0); }, 3 * 3600000);
-    setInterval(deslocar, ((CFG.protecaoTela && CFG.protecaoTela.intervaloMin) || 4) * 60000);
+    var nb = nivelBurnin();
+    if (nb.px) setInterval(deslocar, nb.min * 60000);
+    if (nb.limpezaMin) setInterval(window.limparTela, nb.limpezaMin * 60000);
+    // a tela anda devagar (o movimento não aparece como um "pulo"); liga depois de montar para não animar a abertura
+    setTimeout(function () { stage.className += ' stage-movel'; }, 1500);
   };
 })();
