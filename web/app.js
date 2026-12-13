@@ -421,8 +421,65 @@
       x.send();
     });
   }
+  /* Fonte oficial das Loterias CAIXA: CAIXA Std. O app não guarda cópia dela no GitHub: a TV baixa do próprio
+     site de Loterias da Caixa (os mesmos arquivos que o site usa) e guarda na memória da TV, para funcionar sem internet.
+     Pesos usados no painel: [arquivo, peso no CSS]. A mais forte da Caixa é a ExtraBold (800). */
+  var FONTES_CAIXA = {
+    'CAIXA Std': { url: 'https://loterias.caixa.gov.br/Style%20Library/fonts/CAIXAStd-{p}.woff',
+      pesos: [['Regular', '400'], ['Bold', '700'], ['ExtraBold', '800']] }
+  };
+  function baixarBinario(url) {
+    return new Promise(function (ok, falha) {
+      var x = new XMLHttpRequest();
+      x.open('GET', IN_APP ? '/proxy?u=' + encodeURIComponent(url) : url, true);
+      x.responseType = 'arraybuffer';
+      x.timeout = 30000;
+      x.onload = function () { x.status === 200 && x.response && x.response.byteLength > 1000 ? ok(x.response) : falha(new Error('HTTP ' + x.status)); };
+      x.onerror = x.ontimeout = function () { falha(new Error('rede')); };
+      x.send();
+    });
+  }
+  function paraTexto(buf) {
+    var b = new Uint8Array(buf), t = '';
+    for (var i = 0; i < b.length; i += 8192) t += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+    return btoa(t);
+  }
+  function deTexto(t) {
+    var d = atob(t), b = new Uint8Array(d.length);
+    for (var i = 0; i < d.length; i++) b[i] = d.charCodeAt(i);
+    return b.buffer;
+  }
+  function carregarFonteCaixa(nome) {
+    var def = FONTES_CAIXA[nome];
+    if (!window.FontFace || !window.Promise || !document.fonts || !document.fonts.add) return Promise.reject(new Error('sem FontFace'));
+    return Promise.all(def.pesos.map(function (p) {
+      var chave = 'fonte_' + nome.replace(/\W/g, '') + '_' + p[0], guardada = null;
+      try { guardada = localStorage.getItem(chave); } catch (e) {}
+      var dados = guardada ? Promise.resolve(deTexto(guardada)) : baixarBinario(def.url.replace('{p}', p[0])).then(function (buf) {
+        try { localStorage.setItem(chave, paraTexto(buf)); } catch (e) {}
+        return buf;
+      });
+      return dados.then(function (buf) {
+        return new FontFace(nome, buf, { weight: p[1], style: 'normal' }).load();
+      }).then(function (f) { document.fonts.add(f); return true; }, function () {
+        try { localStorage.removeItem(chave); } catch (e) {} // cópia estragada ou sem internet: tenta de novo na próxima vez
+        return false;
+      });
+    })).then(function (r) {
+      if (r.indexOf(true) < 0) throw new Error('a fonte da Caixa não carregou');
+    });
+  }
+  var fontesPedidas = {};
   function carregarFonte(nome) {
     if (!nome || SISTEMA.indexOf(nome) >= 0) return Promise.resolve();
+    if (FONTES_CAIXA[nome]) {
+      // sem a fonte da Caixa (sem internet na primeira vez), usa as fontes de reserva do painel
+      if (!fontesPedidas[nome]) fontesPedidas[nome] = carregarFonteCaixa(nome).then(null, function () {
+        delete fontesPedidas[nome];
+        return Promise.all([carregarFonte('Nunito'), carregarFonte('Roboto Condensed')]);
+      });
+      return fontesPedidas[nome];
+    }
     // tenta com os pesos fortes; se a fonte não tiver, pega o que houver
     return baixarTexto(urlFonte(nome, '400;700;900')).then(null, function () { return baixarTexto(urlFonte(nome, '400;700')); })
       .then(null, function () { return baixarTexto(urlFonte(nome)); })

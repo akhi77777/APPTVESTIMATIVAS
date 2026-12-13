@@ -34,6 +34,13 @@
       localStorage.setItem('estimativas_fundo_festa', '1');
     }
   } catch (e) {}
+  // fonte oficial: as TVs já configuradas passam uma vez para a CAIXA Std (dá para trocar de novo nas Configurações)
+  try {
+    if (!localStorage.getItem('estimativas_fonte_caixa')) {
+      if (salvo) { salvo.fonte = salvo.fonteTitulos = salvo.fonteNome = 'CAIXA Std'; gravar(salvo); }
+      localStorage.setItem('estimativas_fonte_caixa', '1');
+    }
+  } catch (e) {}
   var cliente = mesclar(CFG.cliente || {}, salvo || {});
   window.iniciarPainel(cliente);
 

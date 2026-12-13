@@ -18,9 +18,9 @@ window.PAINEL_CONFIG = {
     recado: 'COMPRE NOSSOS BOLÕES', // letreiro correndo embaixo (vazio = sem letreiro)
     cidade: 'Caxias do Sul - RS', // cidade da temperatura (vazio = só a hora)
     logoCaixa: true,            // mostra o logo "loterias CAIXA" embaixo do nome
-    fonte: 'Roboto Condensed',  // fonte dos valores
-    fonteTitulos: 'Nunito',     // fonte dos nomes dos jogos
-    fonteNome: 'Nunito',        // fonte do nome da lotérica
+    fonte: 'CAIXA Std',         // fonte dos valores (a oficial das Loterias CAIXA)
+    fonteTitulos: 'CAIXA Std',  // fonte dos nomes dos jogos
+    fonteNome: 'CAIXA Std',     // fonte do nome da lotérica
     brilho: 'todos',            // brilho nos valores: 'todos', 'acumuladas' ou false
     reflexo: true,              // faixa de luz passando pelos cards
     contagem: true,             // valores "rolando" até o número certo
@@ -29,8 +29,9 @@ window.PAINEL_CONFIG = {
     antiBurnin: 'normal'        // protetor anti burn-in: 'normal', 'forte' ou false
   },
 
-  // Fontes que aparecem para escolher nas Configurações da TV (todas do Google Fonts)
-  fontesDisponiveis: ['Nunito', 'Roboto Condensed', 'Roboto', 'Oswald', 'Barlow Condensed', 'Bebas Neue', 'Anton',
+  // Fontes que aparecem para escolher nas Configurações da TV.
+  // A primeira é a oficial das Loterias CAIXA (CAIXA Std), baixada do site de Loterias da Caixa; as outras são do Google Fonts.
+  fontesDisponiveis: ['CAIXA Std', 'Nunito', 'Roboto Condensed', 'Roboto', 'Oswald', 'Barlow Condensed', 'Bebas Neue', 'Anton',
     'Montserrat', 'Poppins', 'Archivo Narrow', 'Fira Sans Condensed', 'Saira Condensed', 'Rajdhani', 'Teko',
     'Exo 2', 'Ubuntu Condensed', 'Open Sans', 'Lato', 'Raleway', 'Russo One', 'Kanit',
     'Titillium Web', 'Alfa Slab One', 'Righteous'],
