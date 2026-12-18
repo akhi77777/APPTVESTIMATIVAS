@@ -81,14 +81,16 @@ window.PAINEL_CONFIG = {
 
   // cor = cápsula do jogo; brilho = cor do brilho em volta do valor
   loterias: {
-    maismilionaria: { nome: '+milionária', cor: '#3a3a3d', brilho: '#ffd84d' },
-    megasena:       { nome: 'mega sena',   cor: '#1e9a48', brilho: '#ffd84d' },
-    lotofacil:      { nome: 'lotofácil',   cor: '#93309b', brilho: '#ffd84d' },
-    quina:          { nome: 'quina',       cor: '#3c3f99', brilho: '#ffd84d' },
-    lotomania:      { nome: 'lotomania',   cor: '#d47a08', brilho: '#ffffff' },
-    timemania:      { nome: 'timemania',   cor: '#4d5c31', brilho: '#7dff6b' },
-    duplasena:      { nome: 'dupla sena',  cor: '#a63a52', brilho: '#ffd84d' },
-    diadesorte:     { nome: 'dia de sorte', cor: '#c98410', brilho: '#ffffff' },
-    supersete:      { nome: 'super sete',  cor: '#86a414', brilho: '#ffffff' }
+    // cores do cartaz oficial "Resultados e Prêmios" das Loterias CAIXA:
+    // cor = faixa do nome, cor2 = corpo do cartão, corNome = cor do nome (padrão branco), brilho = luz que pisca
+    maismilionaria: { nome: '+milionária', cor: '#2d3683', cor2: '#32518f', brilho: '#ffd84d' },
+    megasena:       { nome: 'mega sena',   cor: '#1aaf61', cor2: '#1a9983', brilho: '#ffd84d' },
+    lotofacil:      { nome: 'lotofácil',   cor: '#8d198f', cor2: '#763599', brilho: '#ffd84d' },
+    quina:          { nome: 'quina',       cor: '#1959a6', cor2: '#236baa', brilho: '#ffd84d' },
+    lotomania:      { nome: 'lotomania',   cor: '#f68712', cor2: '#ce8533', brilho: '#ffffff' },
+    timemania:      { nome: 'timemania',   cor: '#fff200', cor2: '#cdd92d', corNome: '#1aaf61', brilho: '#1aaf61' },
+    duplasena:      { nome: 'dupla sena',  cor: '#9a2e4a', cor2: '#854863', brilho: '#ffd84d' },
+    diadesorte:     { nome: 'dia de sorte', cor: '#e4c623', cor2: '#b3bb4e', brilho: '#ffffff' },
+    supersete:      { nome: 'super sete',  cor: '#b3db18', cor2: '#9bcd37', brilho: '#ffffff' }
   }
 };

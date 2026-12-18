@@ -68,6 +68,10 @@
     var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, t = f > 0 ? 255 : 0, k = Math.abs(f);
     return 'rgb(' + Math.round(r + (t - r) * k) + ',' + Math.round(g + (t - g) * k) + ',' + Math.round(b + (t - b) * k) + ')';
   }
+  function clara(hex) { // cor clara (amarelo, verde-limão...): precisa de mais contraste
+    var n = parseInt(hex.slice(1), 16);
+    return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 > 0.6;
+  }
   function px(e, x, y, w, h) { e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.width = w + 'px'; e.style.height = h + 'px'; }
   function atrasoAnim(e, s) { e.style.webkitAnimationDelay = s; e.style.animationDelay = s; }
 
@@ -192,7 +196,8 @@
     var box = el('div', 'card', stage);
     px(box, x, y, w, h);
     box.style.borderRadius = (h / 2) + 'px';
-    box.style.background = 'linear-gradient(180deg, ' + mistura(lot.cor, '', 0.22) + ' 0%, ' + lot.cor + ' 42%, ' + mistura(lot.cor, '', -0.28) + ' 100%)';
+    // em cima a cor da faixa do nome, embaixo a cor do corpo do cartão (como no cartaz oficial)
+    box.style.background = 'linear-gradient(180deg, ' + mistura(lot.cor, '', 0.14) + ' 0%, ' + lot.cor + ' 40%, ' + (lot.cor2 || mistura(lot.cor, '', -0.28)) + ' 100%)';
     // brilho de vidro na parte de cima
     var vidro = el('div', 'vidro', box);
     px(vidro, h * 0.3, 3, w - h * 0.6, h * 0.36);
@@ -223,9 +228,12 @@
     px(jogo, Math.round(h * 0.32), Math.round(h * 0.03), tl - Math.round(h * 0.32) - 8, pt - Math.round(h * 0.03));
     jogo.style.lineHeight = (pt - Math.round(h * 0.03)) + 'px';
     jogo.appendChild(document.createTextNode(lot.nome));
+    if (lot.corNome) { jogo.style.color = lot.corNome; jogo.style.textShadow = '0 1px 2px rgba(255,255,255,0.5)'; }
+    else if (clara(lot.cor)) jogo.style.textShadow = '0 2px 3px rgba(0,0,0,0.45), 0 0 8px rgba(0,0,0,0.25)'; // branco em fundo claro
 
     var val = el('div', 'valor', pilula);
     var rs = el('span', 'rs', val); rs.appendChild(document.createTextNode('R$'));
+    rs.style.color = lot.corNome || mistura(lot.cor, '', clara(lot.cor) ? -0.38 : -0.12); // "R$" na cor do jogo, como no cartaz
     var num = el('span', 'num', val);
     val.style.lineHeight = ph + 'px';
 
