@@ -271,7 +271,7 @@
     var temSub = !!CLIENTE.subtitulo, temCaixa = CLIENTE.logoCaixa !== false;
     var lw = Math.round(w * 0.6), dw = w - lw - 10;
     var linhas = String(CLIENTE.nome || '').split(/\n|\|/);
-    var hCaixa = temCaixa ? Math.round(h * 0.4) : 0, hSub = temSub ? 20 : 0;
+    var hCaixa = temCaixa ? Math.round(h * 0.5) : 0, hSub = temSub ? 20 : 0;
     var hNome = h - hCaixa - hSub - 4;
     var ne = el('div', 'nome', c);
     px(ne, 0, 0, lw, hNome);
@@ -283,12 +283,12 @@
       sub.appendChild(document.createTextNode(CLIENTE.subtitulo));
     }
     if (temCaixa) {
-      // imagem em logo.css: mostra só a faixa "loterias CAIXA" (544x176; faixa em x 13–528, y 98–162)
+      // imagem em logo.css: marca nova "loterias caixa" (trevo + duas linhas), 540x181
       var lc = el('div', 'logo-caixa logo', c);
       px(lc, 0, h - hCaixa, lw, hCaixa);
-      var esc = Math.min(lw / 515, hCaixa / 64);
-      lc.style.backgroundSize = (544 * esc) + 'px ' + (176 * esc) + 'px';
-      lc.style.backgroundPosition = ((lw - 515 * esc) / 2 - 13 * esc) + 'px ' + ((hCaixa - 64 * esc) / 2 - 98 * esc) + 'px';
+      var esc = Math.min(lw / 540, hCaixa / 181);
+      lc.style.backgroundSize = Math.round(540 * esc) + 'px ' + Math.round(181 * esc) + 'px';
+      lc.style.backgroundPosition = 'center center';
     }
     var dh = Math.round(h * 0.94);
     var dp = el('div', 'data', c);
