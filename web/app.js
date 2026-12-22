@@ -197,7 +197,8 @@
     px(box, x, y, w, h);
     box.style.borderRadius = (h / 2) + 'px';
     // em cima a cor da faixa do nome, embaixo a cor do corpo do cartão (como no cartaz oficial)
-    box.style.background = 'linear-gradient(180deg, ' + mistura(lot.cor, '', 0.14) + ' 0%, ' + lot.cor + ' 40%, ' + (lot.cor2 || mistura(lot.cor, '', -0.28)) + ' 100%)';
+    // (cores cheias: na TV, cores clareadas ficam pálidas)
+    box.style.background = 'linear-gradient(180deg, ' + lot.cor + ' 0%, ' + lot.cor + ' 40%, ' + mistura(lot.cor2 || lot.cor, '', -0.18) + ' 100%)';
     // brilho de vidro na parte de cima
     var vidro = el('div', 'vidro', box);
     px(vidro, h * 0.3, 3, w - h * 0.6, h * 0.36);
@@ -239,7 +240,8 @@
 
     var borda = el('div', 'brilho-borda', box);
     borda.style.borderRadius = (h / 2) + 'px';
-    borda.style.boxShadow = 'inset 0 0 0 3px ' + lot.brilho + ', inset 0 0 18px ' + rgba(lot.brilho, 0.75);
+    // borda fina piscando; sem névoa clara por dentro do card (deixava as cores pálidas na TV)
+    borda.style.boxShadow = 'inset 0 0 0 3px ' + lot.brilho + ', inset 0 0 7px ' + rgba(lot.brilho, 0.45);
     atrasoAnim(borda, (-(nCards * 0.4) % 1.6).toFixed(2) + 's');
     var ref = el('div', 'brilho', box);
     ref.style.borderRadius = (h / 2) + 'px';
